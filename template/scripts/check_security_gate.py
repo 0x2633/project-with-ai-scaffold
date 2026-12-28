@@ -618,12 +618,40 @@ def version_only(git: Git, old: str, new: str, cfg: ProjectConfig) -> bool:
     return False
 
 
+def lock_version_only(git: Git, old: str, new: str, path: str) -> bool:
+    """True when uv.lock changed only the version it records for this repository's own packages."""
+
+    def without_own_versions(ref: str):
+        text = git.out("show", f"{ref}:{path}")
+        try:
+            data = tomllib.loads(text) if text is not None else None
+        except tomllib.TOMLDecodeError:
+            return None
+        packages = data.get("package") if data else None
+        if not isinstance(packages, list):
+            return None
+        for package in packages:
+            source = package.get("source")
+            if isinstance(source, dict) and source in ({"virtual": "."}, {"editable": "."}):
+                package.pop("version", None)
+        return data
+
+    before, after = without_own_versions(old), without_own_versions(new)
+    return before is not None and before == after
+
+
+def release_only(git: Git, old: str, new: str, path: str, cfg: ProjectConfig) -> bool:
+    """True when the change to this path is only what `make bump-*` writes."""
+    if path == cfg.version.file:
+        return version_only(git, old, new, cfg)
+    return path == "uv.lock" and lock_version_only(git, old, new, path)
+
+
 def skipped_changes(git: Git, start: str, reviewed: str, end: str, cfg: ProjectConfig) -> list[str]:
-    vfile = cfg.version.file
     before = {
         p
         for p in changed_paths(git, start, reviewed)
-        if not exempt_path(p, cfg) and not (p == vfile and version_only(git, start, reviewed, cfg))
+        if not exempt_path(p, cfg) and not release_only(git, start, reviewed, p, cfg)
     }
     after = {p for p in changed_paths(git, reviewed, end) if not exempt_path(p, cfg)}
     return sorted(before & after)
@@ -659,9 +687,7 @@ def chain(git: Git, base_sha: str, head: str, ranges, cfg: ProjectConfig):
 
 
 def exempt(git: Git, path: str, reviewed: str, cfg: ProjectConfig) -> bool:
-    return exempt_path(path, cfg) or (
-        path == cfg.version.file and version_only(git, reviewed, "HEAD", cfg)
-    )
+    return exempt_path(path, cfg) or release_only(git, reviewed, "HEAD", path, cfg)
 
 
 def unreviewed_paths(git: Git, reviewed: str, cfg: ProjectConfig) -> list[str]:

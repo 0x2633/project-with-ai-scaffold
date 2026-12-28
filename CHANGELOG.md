@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.1.2] - 2026-12-28
+
+Four problems found by building a small todo project from an empty folder.
+
+### Fixed
+
+- Python projects come with a `pyproject.toml`, so `make setup` works right away.
+- `make doctor`, `make setup`, lint, and tests fail when the file that declares the dependencies is missing (`pyproject.toml`, `package.json`, `go.mod`, `Cargo.toml`, `pubspec.yaml`).
+- Lint fails while the project has no source file of its own. Before, it could pass after seeing only the scaffold's scripts.
+- Python lint and tests run the tools the project declares, never a copy from elsewhere on the computer.
+- Install hints for the scanners name Homebrew on macOS only.
+- An emoji in the project name no longer breaks `project.toml`.
+- `make bump-*` also updates the version in `uv.lock`, and the security gate accepts that one change.
+
+### When you update a Python project from 0.1.1
+
+`mk/project.mk` is yours, so an update does not change it. Set these two lines yourself:
+
+```make
+LINT_CMD = uv run --locked python -m ruff check .
+TEST_CMD = uv run --locked python -m pytest
+```
+
 ## [0.1.1] - 2026-12-28
 
 First version, rebuilt from `project_template` as a small core with eight optional modules.

@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from paths import SCRIPTS, TEMPLATE  # noqa: E402,F401
 import direct_git  # noqa: E402
 import doctor  # noqa: E402
+from lib.scaffold_files import SCAFFOLD_FILES  # noqa: E402
 import security_scan  # noqa: E402
 
 GIT = direct_git.program() or "git"
@@ -68,7 +69,7 @@ class SecurityScanUnitTests(unittest.TestCase):
 
     def test_scaffold_file_list_matches_the_template(self):
         shipped = {f"scripts/{p.name}" for p in SCRIPTS.glob("*.py")}
-        self.assertEqual(shipped, set(security_scan.SCAFFOLD_FILES))
+        self.assertEqual(shipped, set(SCAFFOLD_FILES))
 
     def test_allowlists_on_template_repo_pass(self):
         sec_dir = TEMPLATE / "security"

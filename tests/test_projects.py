@@ -38,7 +38,7 @@ class SelectionTests(unittest.TestCase):
     def test_full_project_has_every_template_file(self):
         shipped = {p.relative_to(TEMPLATE).as_posix().removesuffix(".jinja") for p in TEMPLATE.rglob("*") if p.is_file() or p.is_symlink()}
         shipped = {s for s in shipped if "__pycache__" not in s and "/skills/" not in s and "_copier_conf" not in s}
-        self.assertEqual(shipped - set(files(full_project())), set())
+        self.assertEqual(shipped - set(files(full_project())), {"pyproject.toml"})  # Python projects only
 
     def test_each_module_alone_and_the_full_set_minus_each(self):
         """Each module works alone, and removing any one from the full set leaves no loose end."""
@@ -94,6 +94,19 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(tomllib.loads((root / "project.toml").read_text())["project"]["repo"], "0x2633/app")
         out = sh(root, "make", "verify", check=False)
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+
+
+class ManifestTests(unittest.TestCase):
+    def test_only_python_projects_get_a_pyproject(self):
+        self.assertFalse((render(stack="node") / "pyproject.toml").exists())
+        for name, expected in (("My App", "my-app"), ("\u5f85\u8fa6 \U0001f389", "app"), ("--x--", "x")):
+            root = render(stack="python", project_name=name, description='Says "hi" \\ \u5f85\u8fa6 \U0001f389')
+            data = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+            self.assertEqual(data["project"]["name"], expected)
+            self.assertEqual(data["project"]["description"], 'Says "hi" \\ \u5f85\u8fa6 \U0001f389')
+            settings = tomllib.loads((root / "project.toml").read_text(encoding="utf-8"))
+            self.assertEqual(settings["project"]["name"], name)
+            self.assertEqual(settings["checks"]["manifest"], "pyproject.toml")
 
 
 class ConfigTests(unittest.TestCase):

@@ -57,6 +57,7 @@ if str(_REPO_ROOT) not in sys.path:
 
 from scripts import doctor  # noqa: E402
 from scripts.lib.project_config import ProjectConfig, load_config  # noqa: E402
+from scripts.lib.scaffold_files import is_scaffold_file  # noqa: E402
 
 Result = doctor.Result
 
@@ -78,25 +79,6 @@ KNOWN_LOCKFILE_NAMES = frozenset(
         "gradle.lockfile",
         "packages.lock.json",
     }
-)
-
-SCAFFOLD_DIRS = ("scripts/lib/", "scripts/guards/")
-SCAFFOLD_FILES = frozenset(
-    f"scripts/{name}.py"
-    for name in (
-        "bump_version",
-        "check_docs",
-        "check_security_gate",
-        "compact_handoff",
-        "doctor",
-        "gen_checklist",
-        "gen_roadmap",
-        "guard_bash",
-        "run_check",
-        "security_scan",
-        "sync_labels",
-        "tasks",
-    )
 )
 
 MAX_IGNORE_DAYS = 90
@@ -354,11 +336,6 @@ def under_roots(path: str, roots: tuple[str, ...]) -> bool:
         if folder in ("", ".") or path == folder or path.startswith(folder + "/"):
             return True
     return False
-
-
-def is_scaffold_file(path: str) -> bool:
-    """The scaffold's own scripts are tested in its repository, not in every project."""
-    return path in SCAFFOLD_FILES or path.startswith(SCAFFOLD_DIRS)
 
 
 def outside_roots(files: list[str], roots: tuple[str, ...], extensions: tuple[str, ...]) -> list[str]:

@@ -61,6 +61,10 @@ class ChecksSection:
 
     lint_not_applicable: str = ""
     test_not_applicable: str = ""
+    # The file that declares the project's dependencies; commands cannot work without it.
+    manifest: str = ""
+    # Endings of the project's source files; lint has checked nothing while there are none.
+    source_extensions: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -263,6 +267,8 @@ def parse_config(raw: dict) -> ProjectConfig:
     checks = ChecksSection(
         lint_not_applicable=_as_str(c_raw, "lint_not_applicable", "", "checks").strip(),
         test_not_applicable=_as_str(c_raw, "test_not_applicable", "", "checks").strip(),
+        manifest=_as_str(c_raw, "manifest", "", "checks").strip(),
+        source_extensions=_as_str_tuple(c_raw, "source_extensions", (), "checks"),
     )
 
     t_default = TasksSection()

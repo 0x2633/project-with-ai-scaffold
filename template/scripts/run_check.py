@@ -11,6 +11,10 @@ has to mean that something was checked, so these all fail:
   - an empty LINT_CMD or TEST_CMD, unless project.toml [checks] gives a written
     reason why it does not apply, and never both at once;
   - a command that only prints or succeeds (`true`, `:`, `echo ...`);
+  - a missing manifest ([checks] manifest, such as pyproject.toml): the command
+    could only work by accident, with tools from elsewhere on this computer;
+  - lint while the project has no source file of its own ([checks]
+    source_extensions): it could only have seen the scaffold's scripts;
   - a test run whose own summary says that it ran zero tests.
 """
 
@@ -28,9 +32,17 @@ if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
 from scripts.lib.project_config import ProjectConfig, load_config  # noqa: E402
+from scripts.lib.scaffold_files import has_own_source  # noqa: E402
 
 REQUIRED = ("lint", "test")
 HOOKS = ("setup", *REQUIRED, "extra")
+CREATE_MANIFEST = {
+    "pyproject.toml": "uv init --bare && uv add --dev ruff pytest",
+    "package.json": "npm init -y, then give it `lint` and `test` scripts",
+    "go.mod": "go mod init <module path>",
+    "Cargo.toml": "cargo init",
+    "pubspec.yaml": "flutter create .",
+}
 NO_OPS = {"true", ":", "echo", "printf", "exit"}
 
 # Runners that exit 0 after running no test. pytest and flutter already fail.
@@ -76,6 +88,28 @@ def wiring_problem(hook: str, command: str, cfg: ProjectConfig) -> tuple[str, st
         f"{hook} is not wired: {variable} is empty in mk/project.mk",
         f"Set {variable} in mk/project.mk to your {hook} command; or, if this project can never have one, "
         f"write the reason in project.toml: [checks] {hook}_not_applicable = \"...\"",
+    )
+
+
+def manifest_problem(root: Path, cfg: ProjectConfig) -> tuple[str, str] | None:
+    manifest = cfg.checks.manifest
+    if not manifest or (root / manifest).is_file():
+        return None
+    create = CREATE_MANIFEST.get(Path(manifest).name)
+    return (
+        f"{manifest} is missing, so the project does not declare its dependencies",
+        (f"Create it: {create}. " if create else "Create it. ")
+        + "If it lives elsewhere, correct [checks] manifest in project.toml",
+    )
+
+
+def source_problem(root: Path, cfg: ProjectConfig) -> tuple[str, str] | None:
+    extensions = cfg.checks.source_extensions
+    if not extensions or has_own_source(root, extensions):
+        return None
+    return (
+        f"this project has no {' or '.join(extensions)} file of its own yet, so lint would check nothing",
+        "Write the first test or source file; or correct [checks] source_extensions in project.toml",
     )
 
 
@@ -127,6 +161,9 @@ def main(argv: list[str] | None = None) -> int:
         reason = {"lint": cfg.checks.lint_not_applicable, "test": cfg.checks.test_not_applicable}.get(hook)
         print(f"SKIP  {hook}: " + (f"not applicable ({reason})" if reason else "nothing configured"))
         return 0
+    problem = manifest_problem(_ROOT, cfg) or (source_problem(_ROOT, cfg) if hook == "lint" else None)
+    if problem:
+        return fail(hook, *problem)
     return run(hook, command)
 
 

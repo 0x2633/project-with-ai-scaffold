@@ -10,7 +10,7 @@ make setup    # install dependencies
 make verify   # run every check
 ```
 
-A new project fails `make verify` until its lint and test commands are set in [mk/project.mk](mk/project.mk). That is deliberate: a pass always means something was checked.
+{% if stack == 'docs' %}The commands are in [mk/project.mk](mk/project.mk).{% elif stack == 'other' %}A new project fails `make verify` until its lint and test commands are set in [mk/project.mk](mk/project.mk). That is deliberate: a pass always means something was checked.{% else %}A new project fails `make verify` until it has code and a test. That is deliberate: a pass always means something was checked. The commands are in [mk/project.mk](mk/project.mk).{% endif %}
 
 ## Find your way
 

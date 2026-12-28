@@ -375,9 +375,14 @@ def main(argv: list[str] | None = None) -> int:
         print(f"==> Bumping version: {current} -> {new_version} ({cfg.version.file})")
         write_version(root, cfg, new_version)
         _insert_changelog_section(changelog_path, section)
+        written = [cfg.version.file, "CHANGELOG.md"]
+        if cfg.version.file == "pyproject.toml" and (root / "uv.lock").is_file():
+            # uv.lock records this project's version too; left behind, `uv run --locked` refuses to run.
+            _run_hook("uv lock", "lockfile update", root)
+            written.append("uv.lock")
         _run_hook(cfg.version.post_bump_cmd, "post_bump_cmd", root)
 
-        _run_git(root, "add", cfg.version.file, "CHANGELOG.md")
+        _run_git(root, "add", *written)
         _run_git(root, "commit", "-m", f"chore(release): v{new_version}")
         _run_git(root, "tag", f"v{new_version}")
         print(f"==> Created release commit and tag v{new_version}")

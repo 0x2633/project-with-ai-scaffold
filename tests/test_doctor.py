@@ -65,6 +65,12 @@ class DoctorTests(unittest.TestCase):
         self.assertIn("osv-scanner", pins)
         self.assertIn("semgrep", pins)
 
+    def test_install_hints_fit_the_system(self):
+        self.assertIn("brew install gitleaks", doctor.install_hint("gitleaks", "gitleaks/gitleaks", ">=8.30.1", "darwin"))
+        hint = doctor.install_hint("gitleaks", "gitleaks/gitleaks", ">=8.30.1", "linux")
+        self.assertNotIn("brew", hint)
+        self.assertIn("https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1", hint)
+
     def test_semgrep_env_returns_dict(self):
         env = doctor.semgrep_env({"HOME": "/nonexistent-readonly-path-xyz"})
         self.assertIsInstance(env, dict)

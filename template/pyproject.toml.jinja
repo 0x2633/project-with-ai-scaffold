@@ -1,0 +1,20 @@
+# This file belongs to the project; the scaffold only creates it.
+[project]
+name = "{{ (project_name | lower | regex_replace('[^a-z0-9]+', '-')).strip('-') or 'app' }}"
+version = "0.1.0"
+description = {{ description | to_json(ensure_ascii=False) }}
+requires-python = ">=3.11"
+dependencies = []
+
+# Installed by `make setup`. Lint and tests run these, never a copy from elsewhere on the computer.
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+# To install the code or give it a command, put it in src/<package>/ and add:
+#
+# [project.scripts]
+# <command> = "<package>.cli:main"
+#
+# [build-system]
+# requires = ["hatchling"]
+# build-backend = "hatchling.build"

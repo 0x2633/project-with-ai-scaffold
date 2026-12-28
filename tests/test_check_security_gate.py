@@ -145,6 +145,23 @@ class CheckSecurityGateTests(unittest.TestCase):
             _git(root, "commit", "-m", "docs: both")
             self.assertEqual(check_security_gate.check(root, run=no_tags).status, "FAIL")
 
+    def test_uv_lock_may_change_only_our_own_version(self):
+        lock = (
+            'version = 1\n[[package]]\nname = "demo"\nversion = "{own}"\nsource = {{ virtual = "." }}\n'
+            '[[package]]\nname = "dep"\nversion = "{dep}"\nsource = {{ registry = "https://pypi.org/simple" }}\n'
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._setup_repo(root)
+            for own, dep in (("0.1.0", "0.1.0"), ("0.2.0", "0.1.0"), ("0.3.0", "0.2.0")):
+                (root / "uv.lock").write_text(lock.format(own=own, dep=dep), encoding="utf-8")
+                _git(root, "add", "-A")
+                _git(root, "commit", "-m", own)
+            git = check_security_gate.Git(str(root), check_security_gate.git_runner)
+            self.assertTrue(check_security_gate.lock_version_only(git, "HEAD~2", "HEAD~1", "uv.lock"))
+            self.assertFalse(check_security_gate.lock_version_only(git, "HEAD~1", "HEAD", "uv.lock"))
+            self.assertFalse(check_security_gate.lock_version_only(git, "HEAD~3", "HEAD", "uv.lock"), "a new lockfile")
+
     def test_version_only_plain_and_json_helpers(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

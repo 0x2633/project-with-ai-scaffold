@@ -9,7 +9,8 @@ checks what this project selected in project.toml.
   python, config     Python 3.11+ and a valid project.toml
   harnesses          config files and skill links of the selected AI tools
   modules            every selected module's files are present
-  wiring             lint and test are connected in mk/project.mk
+  wiring             lint and test have a command, and the manifest exists
+  source             the project has code of its own to check
   brief              docs/brief.md has been filled in
   git                clean working tree
   gh                 GitHub CLI login (github module)
@@ -268,9 +269,19 @@ def check_wiring(root: str | Path, cfg: ProjectConfig) -> Result:
         problem = run_check.wiring_problem(hook, found[-1].strip() if found else "", cfg)
         if problem:
             problems.append(problem)
+    missing = run_check.manifest_problem(Path(root), cfg)
+    if missing:
+        problems.append(missing)
     if problems:
-        return Result("FAIL", "wiring", "; ".join(p for p, _ in problems), problems[0][1])
-    return Result("PASS", "wiring", "lint and test are connected or have a written reason", "")
+        return Result("FAIL", "wiring", "; ".join(p for p, _ in problems), "; ".join(f for _, f in problems))
+    return Result("PASS", "wiring", "lint and test have a command or a written reason; make verify runs them", "")
+
+
+def check_source(root: str | Path, cfg: ProjectConfig) -> Result | None:
+    if not cfg.checks.source_extensions:
+        return None
+    problem = run_check.source_problem(Path(root), cfg)
+    return Result("WARN", "source", *problem) if problem else Result("PASS", "source", "the project has its own code", "")
 
 
 def check_brief(root: str | Path) -> Result:
@@ -344,6 +355,18 @@ def check_gh(run, repo_slug: str) -> Result:
     )
 
 
+def install_hint(tool: str, repo: str, constraint: str, platform: str = sys.platform) -> str:
+    """Homebrew is the usual way on macOS only; everywhere else, the official release."""
+    if platform == "darwin":
+        return f"Install or upgrade {tool}: brew install {tool} (or brew upgrade {tool}); {SCANNER_USE}"
+    version = constraint.removeprefix(">=")
+    return (
+        f"Install or upgrade {tool}: download the file for this system from "
+        f"https://github.com/{repo}/releases/tag/v{version}, check its checksum, "
+        f"and put `{tool}` in a folder on PATH; {SCANNER_USE}"
+    )
+
+
 def check_gitleaks(run, req: dict[str, str]) -> Result:
     return check_version(
         run,
@@ -351,7 +374,7 @@ def check_gitleaks(run, req: dict[str, str]) -> Result:
         ["gitleaks", "version"],
         version_tuple,
         req["gitleaks"],
-        f"Install or upgrade gitleaks: brew install gitleaks (or brew upgrade gitleaks); {SCANNER_USE}",
+        install_hint("gitleaks", "gitleaks/gitleaks", req["gitleaks"]),
     )
 
 
@@ -362,7 +385,7 @@ def check_osv_scanner(run, req: dict[str, str]) -> Result:
         ["osv-scanner", "--version"],
         version_tuple,
         req["osv-scanner"],
-        f"Install or upgrade osv-scanner: brew install osv-scanner (or brew upgrade osv-scanner); {SCANNER_USE}",
+        install_hint("osv-scanner", "google/osv-scanner", req["osv-scanner"]),
     )
 
 
@@ -373,7 +396,7 @@ def check_semgrep(run, req: dict[str, str]) -> Result:
         ["semgrep", "--version", "--disable-version-check"],
         semgrep_version,
         req["semgrep"],
-        f"Install or upgrade Semgrep: pipx install semgrep (or pipx upgrade semgrep); {SCANNER_USE}",
+        f"Install or upgrade Semgrep: uv tool install semgrep, or pipx install semgrep (upgrade: the same with `upgrade`); {SCANNER_USE}",
         env=semgrep_env(),
     )
 
@@ -430,6 +453,9 @@ def run_checks(run, root: str | Path) -> list[Result]:
         results.append(check_wiring(root, cfg))
     except OSError:
         pass  # check_harnesses already reports the missing file
+    source = check_source(root, cfg)
+    if source:
+        results.append(source)
     results.append(check_brief(root))
     results.append(check_git(run))
     if "github" in cfg.scaffold.modules:

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
+import re
+import shutil
 import sys
 import unittest
 
@@ -62,6 +65,58 @@ class WiringTests(unittest.TestCase):
         )
         for output in real:
             self.assertFalse(run_check.ran_no_tests(output), output)
+
+
+class PythonProjectTests(unittest.TestCase):
+    """What a new Python project does, before and after its first file."""
+
+    def test_no_code_of_its_own_is_not_a_lint_pass(self):
+        root = render(stack="python")
+        makefile = root / "mk/project.mk"
+        text = makefile.read_text(encoding="utf-8")
+        makefile.write_text(re.sub(r"(?m)^LINT_CMD.*", "LINT_CMD = python3 -m compileall -q .", text), encoding="utf-8")
+        refused = sh(root, "make", "lint", check=False)
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn("no .py file of its own", refused.stderr)
+        self.assertIn("WARN  source", sh(root, "python3", "scripts/doctor.py", check=False).stdout)
+        (root / ".venv").mkdir()
+        (root / ".venv/x.py").write_text("x = 1\n", encoding="utf-8")
+        self.assertNotEqual(sh(root, "make", "lint", check=False).returncode, 0, "ignored files do not count")
+        (root / "app.py").write_text("x = 1\n", encoding="utf-8")
+        self.assertEqual(sh(root, "make", "lint", check=False).returncode, 0)
+        self.assertIn("PASS  source", sh(root, "python3", "scripts/doctor.py", check=False).stdout)
+
+    def test_a_missing_manifest_fails_doctor_and_every_command(self):
+        for stack, manifest in (("python", "pyproject.toml"), ("node", "package.json"), ("go", "go.mod")):
+            root = render(stack=stack)
+            if stack == "python":
+                (root / manifest).rename(root / "moved.toml")
+            out = sh(root, "python3", "scripts/doctor.py", check=False).stdout
+            self.assertRegex(out, rf"(?m)^FAIL  wiring\s+{manifest} is missing")
+            for target in ("setup", "lint", "test"):
+                failed = sh(root, "make", target, check=False)
+                self.assertNotEqual(failed.returncode, 0)
+                self.assertIn(f"{manifest} is missing", failed.stderr)
+
+    @unittest.skipUnless(shutil.which("uv"), "needs uv")
+    def test_tools_elsewhere_on_the_computer_are_not_used(self):
+        """`uv run ruff` runs any ruff on PATH when the project does not declare one."""
+        root = render(stack="python")
+        tools = root.parent / "bin"
+        tools.mkdir()
+        for name in ("ruff", "pytest"):
+            (tools / name).write_text("#!/bin/sh\necho 1 passed\n", encoding="utf-8")
+            (tools / name).chmod(0o755)
+        manifest = root / "pyproject.toml"
+        manifest.write_text(manifest.read_text().replace('["pytest", "ruff"]', "[]"), encoding="utf-8")
+        (root / "app.py").write_text("x = 1\n", encoding="utf-8")
+        path = {"PATH": f"{tools}{os.pathsep}{os.environ['PATH']}"}
+        sh(root, "make", "setup", **path)
+        self.assertEqual(sh(root, "uv", "run", "ruff", **path).stdout.strip(), "1 passed", "the trap this guards against")
+        for target, module in (("lint", "ruff"), ("test", "pytest")):
+            out = sh(root, "make", target, check=False, **path)
+            self.assertNotEqual(out.returncode, 0)
+            self.assertIn(f"No module named {module}", out.stdout)
 
 
 class VerifyTests(unittest.TestCase):

@@ -18,7 +18,7 @@ description:
 
 stack:
   type: str
-  help: Main language. Only prefills commands in mk/project.mk, so you can change it later
+  help: Main language. Prefills commands and settings, so you can change it later
   default: other
   choices:
     Something else, or not decided (I fill in the commands): other
@@ -77,6 +77,7 @@ timezone:
 # Belongs to the project: written once, never touched by an update.
 _skip_if_exists:
   - README.md
+  - pyproject.toml
   - VERSION
   - CHANGELOG.md
   - .env.example
@@ -96,6 +97,7 @@ _exclude:
   - .DS_Store
   - __pycache__
   - "*.py[co]"
+  - "{% if stack != 'python' %}/pyproject.toml{% endif %}"
   # AI tools
   - "{% if 'claude' not in harnesses %}/CLAUDE.md{% endif %}"
   - "{% if 'claude' not in harnesses %}/.claude{% endif %}"
@@ -159,7 +161,16 @@ _message_after_copy: |
 
     git init -b {{ default_branch }} && git add -A && git commit -m "Start from the scaffold"
     make doctor     shows what is still missing
+  {%- if stack == 'python' %}
+    make setup      installs ruff and pytest; commit uv.lock
+    make verify     fails until you write the first test
+  {%- elif stack == 'docs' %}
+    make verify     checks the links in your documents
+  {%- elif stack == 'other' %}
     make verify     fails until lint and test are set in mk/project.mk
+  {%- else %}
+    make verify     fails until the project has its {{ {'node': 'package.json', 'go': 'go.mod', 'rust': 'Cargo.toml', 'flutter': 'pubspec.yaml'}[stack] }}, code, and a test
+  {%- endif %}
 
   Then fill in docs/brief.md.
 

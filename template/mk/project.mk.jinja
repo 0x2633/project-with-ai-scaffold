@@ -5,13 +5,17 @@
 # can never apply, write the reason in project.toml under [checks].
 # Join several commands with &&. Write $$ for a literal $.
 {% set presets = {
-  'python': ['uv sync', 'uv run ruff check .', 'uv run pytest'],
+  'python': ['uv sync', 'uv run --locked python -m ruff check .', 'uv run --locked python -m pytest'],
   'node': ['npm install', 'npm run lint', 'npm test'],
   'go': ['go mod download', 'go vet ./...', 'go test ./...'],
   'rust': ['cargo fetch', 'cargo clippy --all-targets -- -D warnings', 'cargo test'],
   'flutter': ['flutter pub get', 'flutter analyze', 'flutter test'],
   'docs': ['', 'python3 scripts/check_docs.py', '']
 } %}
+{%- if stack == 'python' %}
+# `python -m` uses the tools declared in pyproject.toml. Plain `uv run ruff` would
+# fall back to any ruff on this computer. --locked stops when uv.lock is out of date.
+{%- endif %}
 {%- set c = presets.get(stack, ['', '', '']) %}
 # Install dependencies.
 SETUP_CMD = {{ c[0] }}

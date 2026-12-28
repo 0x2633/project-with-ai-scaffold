@@ -28,12 +28,13 @@ uvx copier copy ~/Repos/scaffold ~/Repos/my-project
 cd ~/Repos/my-project
 git init -b main && git add -A && git commit -m "Start from the scaffold"
 make doctor     # 還缺什麼
-make verify     # 接上 lint 與測試之前會失敗，這是刻意的
+make setup      # 安裝 lint 與測試工具（純文件專案不需要）
+make verify     # 寫出第一個測試之前會失敗，這是刻意的
 ```
 
 腳手架的位置請寫絕對路徑或網址，不要寫 `./scaffold`。這個位置會記在專案裡，更新時靠它找到新版本。推上 GitHub 後，可以改用 `gh:帳號/repo`。
 
-接著填寫 `docs/brief.md`（這個專案是什麼、不做什麼），並確認 `mk/project.mk` 裡的指令符合你的專案。Python、Node、Go、Rust、Flutter 會先填好常用指令；純文件專案不必寫測試，已附上原因並改為檢查連結。
+接著填寫 `docs/brief.md`（這個專案是什麼、不做什麼），並確認 `mk/project.mk` 裡的指令符合你的專案。Python、Node、Go、Rust、Flutter 會先填好常用指令。Python 專案另附 `pyproject.toml`；其他語言請先用自己的工具建立專案檔（例如 `npm init -y`、`go mod init`），少了它 `make doctor` 會指出來並告訴你指令。純文件專案不必寫測試，已附上原因並改為檢查連結。
 
 ## 核心有什麼
 
@@ -76,7 +77,7 @@ uvx copier update --data 'modules=["security","github"]' # 改成這兩個模組
 
 | 檔案 | 更新時 |
 | --- | --- |
-| `README.md`、`docs/brief.md`、`mk/project.mk`、`.env.example`、`VERSION`、`CHANGELOG.md`、`security/*.toml` 等 | 建立後完全不碰 |
+| `README.md`、`pyproject.toml`、`docs/brief.md`、`mk/project.mk`、`.env.example`、`VERSION`、`CHANGELOG.md`、`security/*.toml` 等 | 建立後完全不碰 |
 | 你的任務檔、ADR、程式碼 | 腳手架沒有這些檔案，不會碰 |
 | `AGENTS.md`、`project.toml`、`Makefile`、`scripts/` 等 | 合併。兩邊改到同一段時留下 `<<<<<<<` 標記，由你決定 |
 
@@ -113,5 +114,7 @@ git tag v0.2.0                            # 專案只會更新到有標籤的版
 ## 已知限制
 
 - `make verify` 只能確認指令真的執行、而且不是空的。測試寫得好不好，仍要靠審查。
+- Node 專案沒有宣告 lint 工具時，`npm run` 仍可能用到電腦上全域安裝的版本。Python 專案已排除這種情況。
+- 語言選「其他」時，腳手架不知道哪些是你的程式碼，無法判斷 lint 是否只看到腳手架的腳本。
 - 防護腳本擋的是常見的誤操作，不能當成安全隔離。
 - Semgrep 不掃描 `.ipynb`。
