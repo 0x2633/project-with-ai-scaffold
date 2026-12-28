@@ -15,13 +15,23 @@ flowchart LR
 
 需要 git、make、Python 3.11 以上，以及 [uv](https://docs.astral.sh/uv/)（用來執行 Copier）。
 
+第一次使用時，先把腳手架還原成 git repo：
+
 ```bash
-uvx copier copy <這個 repo 的路徑或網址> ~/Repos/my-project
+git clone ~/Downloads/scaffold.bundle ~/Repos/scaffold
+```
+
+之後每個新專案：
+
+```bash
+uvx copier copy ~/Repos/scaffold ~/Repos/my-project
 cd ~/Repos/my-project
 git init -b main && git add -A && git commit -m "Start from the scaffold"
 make doctor     # 還缺什麼
 make verify     # 接上 lint 與測試之前會失敗，這是刻意的
 ```
+
+腳手架的位置請寫絕對路徑或網址，不要寫 `./scaffold`。這個位置會記在專案裡，更新時靠它找到新版本。推上 GitHub 後，可以改用 `gh:帳號/repo`。
 
 接著填寫 `docs/brief.md`（這個專案是什麼、不做什麼），並確認 `mk/project.mk` 裡的指令符合你的專案。Python、Node、Go、Rust、Flutter 會先填好常用指令；純文件專案不必寫測試，已附上原因並改為檢查連結。
 
