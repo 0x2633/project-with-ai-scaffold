@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.1.0] - 2026-12-28
+## [0.1.1] - 2026-12-28
 
 First version, rebuilt from `project_template` as a small core with eight optional modules.
 
