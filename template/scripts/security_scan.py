@@ -614,6 +614,9 @@ def unpinned_manifests(target: str, files: list[str], known_locks: list[str]) ->
     return found
 
 
+OSV_NO_PACKAGES = 128  # its own exit code; a lockfile it cannot read exits 127
+
+
 def osv_scan(
     run,
     target: str,
@@ -657,6 +660,16 @@ def osv_scan(
     code, out, err, problem = call(run, cmd, cwd=target)
     if problem:
         return Result("FAIL", "osv", f"did not complete: {problem}", NETWORK_FIX)
+    if code == OSV_NO_PACKAGES:
+        declared = unpinned_manifests(target, files, []) if files is not None else []
+        if declared:
+            return Result(
+                "FAIL",
+                "osv",
+                listing("the lockfiles list no packages, but these manifests declare dependencies", declared),
+                "Install the dependencies again and commit the updated lockfile",
+            )
+        return Result("SKIP", "osv", f"no dependencies: {len(lockfiles)} lockfile(s) list no packages", "")
     if code not in (0, 1):
         return Result("FAIL", "osv", f"did not complete (exit {code}): {first_line(err)}", NETWORK_FIX)
     try:

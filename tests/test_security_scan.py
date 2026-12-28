@@ -102,6 +102,19 @@ class SecurityScanUnitTests(unittest.TestCase):
             problems = security_scan.validate_allowlists(str(sec), TODAY)
             self.assertTrue(problems, "Expected disabledRules to be rejected")
 
+    def test_osv_lockfile_without_packages(self):
+        """A new Node project has a lockfile before it has a dependency; that is not a broken scan."""
+
+        def run(cmd, timeout, cwd=None, env=None):
+            return 128, "", "No package sources found"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "package-lock.json").write_text("{}", encoding="utf-8")
+            for manifest, status in (("{}", "SKIP"), ('{"dependencies": {"x": "1"}}', "FAIL")):
+                (Path(tmp) / "package.json").write_text(manifest, encoding="utf-8")
+                res = security_scan.osv_scan(run, tmp, tmp, [], files=["package.json", "package-lock.json"])
+                self.assertEqual(res.status, status, res.detail)
+
     def test_osv_scan_passes_when_zero_lockfiles(self):
         def run(cmd, timeout, cwd=None, env=None):
             raise AssertionError("osv-scanner should not run when no lockfiles exist")
