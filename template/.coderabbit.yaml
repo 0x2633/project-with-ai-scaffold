@@ -1,0 +1,45 @@
+# CodeRabbit Configuration
+# https://docs.coderabbit.ai/guides/configure-coderabbit
+
+language: "en-US"
+
+reviews:
+  request_changes_workflow: true
+  high_level_summary: true
+  poem: false
+  collapse_walkthrough: false
+  auto_review:
+    enabled: true
+    drafts: false
+
+  path_instructions:
+    - path: "src/**"
+      instructions: |
+        Check for correctness, security (OWASP Top 10, input validation, auth/permission boundaries),
+        error handling (no silent failures), resource cleanup, and adherence to project layering.
+    - path: "tests/**"
+      instructions: |
+        Verify tests cover happy paths, error paths, edge cases, and regression assertions for bug fixes.
+    - path: "scripts/**"
+      instructions: |
+        Verify fail-closed behaviour, proper error handling, timeout bounds on subprocesses,
+        and alignment with project.toml configuration.
+
+  path_filters:
+    - "!**/dist/**"
+    - "!**/build/**"
+    - "!**/coverage/**"
+    - "!**/generated/**"
+    - "!**/*.lock"
+    - "!**/*.min.js"
+
+chat:
+  auto_reply: true
+
+tone_instructions: |
+  Be concise, objective, and focused on:
+  1. Security (OWASP Top 10, authorization boundaries, secrets, injection)
+  2. Correctness and edge cases (concurrency, retries, failure paths)
+  3. Architecture and maintainability (layering, DRY, backward compatibility)
+  4. Test coverage and verification quality
+  Leave pure formatting issues to automated linters.

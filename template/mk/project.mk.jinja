@@ -1,0 +1,36 @@
+# This project's own commands. The scaffold never overwrites this file.
+#
+# `make verify` runs LINT_CMD, TEST_CMD, and EXTRA_CMD. Leaving LINT_CMD or
+# TEST_CMD empty fails it, so a pass always means something was checked. If one
+# can never apply, write the reason in project.toml under [checks].
+# Join several commands with &&. Write $$ for a literal $.
+{% set presets = {
+  'python': ['uv sync', 'uv run ruff check .', 'uv run pytest'],
+  'node': ['npm install', 'npm run lint', 'npm test'],
+  'go': ['go mod download', 'go vet ./...', 'go test ./...'],
+  'rust': ['cargo fetch', 'cargo clippy --all-targets -- -D warnings', 'cargo test'],
+  'flutter': ['flutter pub get', 'flutter analyze', 'flutter test'],
+  'docs': ['', 'python3 scripts/check_docs.py', '']
+} %}
+{%- set c = presets.get(stack, ['', '', '']) %}
+# Install dependencies.
+SETUP_CMD = {{ c[0] }}
+# Static checks: linter, type checker, link checker.
+LINT_CMD = {{ c[1] }}
+# Automated tests.
+TEST_CMD = {{ c[2] }}
+# Anything else worth failing on.
+EXTRA_CMD = {% if stack != 'docs' %}python3 scripts/check_docs.py{% endif %}
+{%- if 'release' in modules %}
+
+# --- Release ---------------------------------------------------------------
+.PHONY: project-release-check project-release
+
+project-release-check: ## Checks to run before a release (yours to fill in)
+	@echo "No project release checks configured in mk/project.mk"
+
+project-release: ## Build and publish (yours to fill in)
+	@echo "Nothing to publish: project-release in mk/project.mk is empty"
+{%- endif %}
+
+# Your own targets go below.

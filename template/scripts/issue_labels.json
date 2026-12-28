@@ -1,0 +1,55 @@
+{
+  "labels": [
+    {
+      "name": "priority:P0",
+      "color": "b60205",
+      "description": "Critical: outage, data loss, or urgent security vulnerability"
+    },
+    {
+      "name": "priority:P1",
+      "color": "d93f0b",
+      "description": "High: major user impact or release blocker"
+    },
+    {
+      "name": "priority:P2",
+      "color": "fbca04",
+      "description": "Normal: standard planned feature, fix, or improvement"
+    },
+    {
+      "name": "area:core",
+      "color": "0e8a16",
+      "description": "Core application logic and domain features"
+    },
+    {
+      "name": "area:infra",
+      "color": "6e7781",
+      "description": "CI/CD, build tooling, scripts, and developer workflow"
+    },
+    {
+      "name": "area:security",
+      "color": "e11d48",
+      "description": "Security, auth, permissions, and dependency hardening"
+    },
+    {
+      "name": "area:docs",
+      "color": "1d76db",
+      "description": "Documentation, specs, ADRs, and guides"
+    },
+    {
+      "name": "type:bug",
+      "color": "d73a4a",
+      "description": "Something is broken or behaving unexpectedly"
+    },
+    {
+      "name": "type:feature",
+      "color": "0075ca",
+      "description": "New feature or user-facing enhancement"
+    },
+    {
+      "name": "type:chore",
+      "color": "bfd4f2",
+      "description": "Maintenance, refactoring, dependency updates, or tech debt"
+    }
+  ],
+  "issues": {}
+}

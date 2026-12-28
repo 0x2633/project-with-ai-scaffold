@@ -1,0 +1,164 @@
+# How `copier copy` and `copier update` turn template/ into a project.
+_min_copier_version: "9.4.0"
+_subdirectory: template
+_templates_suffix: .jinja
+# Without this, .claude/skills/* become copies that drift from .agents/skills/*.
+_preserve_symlinks: true
+_answers_file: .copier-answers.yml
+
+project_name:
+  type: str
+  help: Name of the project
+  validator: "{% if not project_name.strip() %}A name is required{% endif %}"
+
+description:
+  type: str
+  help: What it is, in one sentence
+  validator: "{% if not description.strip() %}One sentence is required; agents see it at every start{% endif %}"
+
+stack:
+  type: str
+  help: Main language. Only prefills commands in mk/project.mk, so you can change it later
+  default: other
+  choices:
+    Something else, or not decided (I fill in the commands): other
+    Documentation, research, or notes: docs
+    Python (uv, ruff, pytest): python
+    Node.js or TypeScript (npm): node
+    Go: go
+    Rust: rust
+    Flutter: flutter
+
+harnesses:
+  type: str
+  multiselect: true
+  help: AI tools you use on it
+  default: [claude, codex, antigravity]
+  choices:
+    Claude Code: claude
+    Codex: codex
+    Antigravity: antigravity
+
+modules:
+  type: str
+  multiselect: true
+  help: Optional modules. Start with few; you can add them later
+  default: []
+  choices:
+    "security: secrets, known vulnerabilities, unsafe code": security
+    "release: versions, changelog, review before release (needs security)": release
+    "github: CI, issues, labels, roadmap": github
+    "review: a second look at risky changes": review
+    "sprint: batches, handed to a person to check": sprint
+    "inception: is this product idea worth building?": inception
+    "agent-ops: delegation rules and lessons for long projects": agent-ops
+    "cloud-firebase: keep agents away from production on Firebase and GCP": cloud-firebase
+  validator: >-
+    {% if 'release' in modules and 'security' not in modules %}release needs security: its gate checks security reviews{% endif %}
+
+repo:
+  type: str
+  help: GitHub repository as owner/name (leave empty if there is none yet)
+  default: ""
+  when: "{{ 'github' in modules or 'release' in modules }}"
+  validator: "{% if repo and not (repo | regex_search('^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$')) %}Write it as owner/name{% endif %}"
+
+default_branch:
+  type: str
+  help: Default branch
+  default: main
+
+timezone:
+  type: str
+  help: Time zone for dates in the changelog
+  default: Asia/Taipei
+  when: "{{ 'release' in modules }}"
+
+# Belongs to the project: written once, never touched by an update.
+_skip_if_exists:
+  - README.md
+  - VERSION
+  - CHANGELOG.md
+  - .env.example
+  - mk/project.mk
+  - docs/brief.md
+  - docs/sprints.md
+  - docs/manual_test_checklist.md
+  - security/*.toml
+  - security/.gitleaksignore
+  - security/semgrep/README.md
+  - scripts/issue_labels.json
+  - agent-ops/LESSONS.md
+
+# Files that exist only when their tool or module is selected.
+_exclude:
+  - .git
+  - .DS_Store
+  - __pycache__
+  - "*.py[co]"
+  # AI tools
+  - "{% if 'claude' not in harnesses %}/CLAUDE.md{% endif %}"
+  - "{% if 'claude' not in harnesses %}/.claude{% endif %}"
+  - "{% if 'codex' not in harnesses %}/.codex{% endif %}"
+  - "{% if 'antigravity' not in harnesses %}/.agents/hooks.json{% endif %}"
+  # security
+  - "{% if 'security' not in modules %}/security{% endif %}"
+  - "{% if 'security' not in modules %}/scripts/security_scan.py{% endif %}"
+  - "{% if 'security' not in modules %}/mk/modules/security.mk{% endif %}"
+  - "{% if 'security' not in modules %}/docs/modules/security.md{% endif %}"
+  # release
+  - "{% if 'release' not in modules %}/security_report{% endif %}"
+  - "{% if 'release' not in modules %}/scripts/check_security_gate.py{% endif %}"
+  - "{% if 'release' not in modules %}/scripts/bump_version.py{% endif %}"
+  - "{% if 'release' not in modules %}/scripts/guards/release.py{% endif %}"
+  - "{% if 'release' not in modules %}/mk/modules/release.mk{% endif %}"
+  - "{% if 'release' not in modules %}/docs/modules/release.md{% endif %}"
+  - "{% if 'release' not in modules %}/CHANGELOG.md{% endif %}"
+  - "{% if 'release' not in modules %}/cliff.toml{% endif %}"
+  - "{% if 'release' not in modules or stack in ['python', 'node', 'rust', 'flutter'] %}/VERSION{% endif %}"
+  # github
+  - "{% if 'github' not in modules %}/.github{% endif %}"
+  - "{% if 'github' not in modules %}/.coderabbit.yaml{% endif %}"
+  - "{% if 'github' not in modules %}/docs/agents{% endif %}"
+  - "{% if 'github' not in modules %}/scripts/gen_roadmap.py{% endif %}"
+  - "{% if 'github' not in modules %}/scripts/sync_labels.py{% endif %}"
+  - "{% if 'github' not in modules %}/scripts/issue_labels.json{% endif %}"
+  - "{% if 'github' not in modules %}/scripts/guards/github.py{% endif %}"
+  - "{% if 'github' not in modules %}/mk/modules/github.mk{% endif %}"
+  - "{% if 'github' not in modules %}/docs/modules/github.md{% endif %}"
+  # review
+  - "{% if 'review' not in modules %}/.agents/skills/spec-review{% endif %}"
+  - "{% if 'review' not in modules %}/.agents/skills/change-review{% endif %}"
+  - "{% if 'review' not in modules %}/.claude/skills/spec-review{% endif %}"
+  - "{% if 'review' not in modules %}/.claude/skills/change-review{% endif %}"
+  - "{% if 'review' not in modules %}/.claude/agents{% endif %}"
+  - "{% if 'review' not in modules %}/docs/modules/review.md{% endif %}"
+  # sprint
+  - "{% if 'sprint' not in modules %}/docs/sprints.md{% endif %}"
+  - "{% if 'sprint' not in modules %}/docs/manual_test_checklist.md{% endif %}"
+  - "{% if 'sprint' not in modules %}/scripts/gen_checklist.py{% endif %}"
+  - "{% if 'sprint' not in modules %}/mk/modules/sprint.mk{% endif %}"
+  - "{% if 'sprint' not in modules %}/docs/modules/sprint.md{% endif %}"
+  # inception
+  - "{% if 'inception' not in modules %}/.agents/skills/inception{% endif %}"
+  - "{% if 'inception' not in modules %}/.claude/skills/inception{% endif %}"
+  - "{% if 'inception' not in modules %}/docs/modules/inception.md{% endif %}"
+  # agent-ops
+  - "{% if 'agent-ops' not in modules %}/agent-ops{% endif %}"
+  - "{% if 'agent-ops' not in modules %}/scripts/compact_handoff.py{% endif %}"
+  - "{% if 'agent-ops' not in modules %}/docs/modules/agent-ops.md{% endif %}"
+  # cloud-firebase
+  - "{% if 'cloud-firebase' not in modules %}/scripts/guards/cloud_firebase.py{% endif %}"
+  - "{% if 'cloud-firebase' not in modules %}/docs/modules/cloud-firebase.md{% endif %}"
+
+_message_after_copy: |
+  Created {{ project_name }}. Next:
+
+    git init -b {{ default_branch }} && git add -A && git commit -m "Start from the scaffold"
+    make doctor     shows what is still missing
+    make verify     fails until lint and test are set in mk/project.mk
+
+  Then fill in docs/brief.md.
+
+_message_after_update: |
+  Updated. Look for conflict markers (<<<<<<<), then run `make doctor` and `make verify` before committing.

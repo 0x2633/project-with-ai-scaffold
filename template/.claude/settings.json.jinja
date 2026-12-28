@@ -1,0 +1,70 @@
+{
+  "permissions": {
+    "deny": [
+      "mcp__plugin_github_github__push_files",
+      "mcp__plugin_github_github__create_or_update_file",
+      "mcp__plugin_github_github__delete_file",
+      "mcp__plugin_github_github__merge_pull_request",
+      "mcp__plugin_github_github__update_pull_request_branch",
+      "mcp__plugin_github_github__create_branch",
+      "mcp__plugin_github_github__create_repository",
+      "mcp__plugin_github_github__delete_repository",
+      "mcp__plugin_github_github__fork_repository",
+      "mcp__GitKraken__git_push",
+      "mcp__GitKraken__git_commit",
+      "mcp__GitKraken__git_branch",
+      "mcp__GitKraken__git_checkout",
+      "mcp__GitKraken__git_compose_apply"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/guard_bash.py\" --harness claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+{%- if 'agent-ops' in modules %}
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/compact_handoff.py\" --precompact",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+{%- endif %}
+    "SessionStart": [
+{%- if 'agent-ops' in modules %}
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/compact_handoff.py\" --reinject",
+            "timeout": 15
+          }
+        ]
+      },
+{%- endif %}
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/tasks.py\" status --hook --harness claude",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

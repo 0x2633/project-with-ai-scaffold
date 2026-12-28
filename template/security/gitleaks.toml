@@ -1,0 +1,15 @@
+# gitleaks configuration for `make security-scan` (`scripts/security_scan.py`).
+#
+# Every [[allowlists]] block must carry:
+#   - description: why this matched pattern is safe (non-secret by design)
+#   - targetRules: explicit rule IDs (never blanket-allow all rules)
+#   - condition = "AND"
+#   - regexes: strict regexes matching only the safe secret/line shape
+#   - paths: exact anchored repo-relative paths (`^path/to/file$`)
+#
+# Inline `gitleaks:allow` comments are ignored (--ignore-gitleaks-allow),
+# and custom [[rules]] or [extend] disabledRules are rejected by security_scan.py.
+# For one-off historical commit fingerprints, use `security/.gitleaksignore` with `# reason:`.
+
+[extend]
+useDefault = true

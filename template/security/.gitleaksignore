@@ -1,0 +1,7 @@
+# gitleaks fingerprints to ignore in `make security-scan` (`scripts/security_scan.py`).
+#
+# Only for findings pinned to a specific historical commit (`commit:file:rule:line`),
+# so an entry can never hide new content. Separate blocks by a blank line; every
+# block with fingerprints must have a `# reason:` line explaining why it is safe,
+# or `scripts/security_scan.py` fails the scan.
+# Prefer a rule-level allowlist in `security/gitleaks.toml` for recurring non-secrets.

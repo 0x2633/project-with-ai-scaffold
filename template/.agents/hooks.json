@@ -1,0 +1,25 @@
+{
+  "session-status": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 ../scripts/tasks.py status --hook --harness agy",
+        "timeout": 15
+      }
+    ]
+  },
+  "bash-safety-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ../scripts/guard_bash.py --harness agy",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

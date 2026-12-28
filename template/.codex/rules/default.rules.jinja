@@ -1,0 +1,102 @@
+# Codex CLI command prefix rules (supplemented by scripts/guard_bash.py).
+
+{% if 'release' in modules -%}
+prefix_rule(
+    pattern = ["git", "push", "--tags"],
+    decision = "forbidden",
+    justification = "Never push all tags; use `make release`, which pushes only the verified release tag.",
+    match = [
+        "git push --tags",
+        "git push --tags origin",
+    ],
+    not_match = [
+        "git push origin {{ default_branch }}",
+    ],
+)
+
+prefix_rule(
+    pattern = ["git", "push", "--follow-tags"],
+    decision = "forbidden",
+    justification = "Never push with --follow-tags; use `make release`.",
+    match = [
+        "git push --follow-tags",
+        "git push --follow-tags origin {{ default_branch }}",
+    ],
+    not_match = [
+        "git push origin {{ default_branch }}",
+    ],
+)
+
+{% endif -%}
+prefix_rule(
+    pattern = ["git", "push", "--mirror"],
+    decision = "forbidden",
+    justification = "Mirror pushes overwrite all remote branches and tags.",
+    match = [
+        "git push --mirror",
+        "git push --mirror origin",
+    ],
+    not_match = [
+        "git push origin feat/example",
+    ],
+)
+
+prefix_rule(
+    pattern = ["git", "push", "--force", "origin", {{ default_branch | tojson }}],
+    decision = "forbidden",
+    justification = "Force pushing to the default branch is forbidden.",
+    match = [
+        "git push --force origin {{ default_branch }}",
+    ],
+    not_match = [
+        "git push origin {{ default_branch }}",
+    ],
+)
+
+prefix_rule(
+    pattern = ["git", "push", "-f", "origin", {{ default_branch | tojson }}],
+    decision = "forbidden",
+    justification = "Force pushing to the default branch is forbidden.",
+    match = [
+        "git push -f origin {{ default_branch }}",
+    ],
+    not_match = [
+        "git push origin {{ default_branch }}",
+    ],
+)
+
+prefix_rule(
+    pattern = ["git", "commit", "--no-verify"],
+    decision = "forbidden",
+    justification = "Skipping git hooks with --no-verify is forbidden.",
+    match = [
+        "git commit --no-verify -m wip",
+    ],
+    not_match = [
+        "git commit -m wip",
+    ],
+)
+
+prefix_rule(
+    pattern = ["make", "nuke-prod"],
+    decision = "forbidden",
+    justification = "Destructive production target `make nuke-prod` is forbidden.",
+    match = [
+        "make nuke-prod",
+    ],
+    not_match = [
+        "make verify",
+    ],
+)
+
+prefix_rule(
+    pattern = ["make", "destroy-prod"],
+    decision = "forbidden",
+    justification = "Destructive production target `make destroy-prod` is forbidden.",
+    match = [
+        "make destroy-prod",
+    ],
+    not_match = [
+        "make verify",
+    ],
+)

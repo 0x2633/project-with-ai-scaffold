@@ -1,0 +1,39 @@
+{
+  "description": "Guard and session status hooks for Codex CLI.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 scripts/tasks.py status --hook --harness codex",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 scripts/tasks.py status --hook --harness codex",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 scripts/guard_bash.py --harness codex",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

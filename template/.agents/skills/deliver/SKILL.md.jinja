@@ -1,0 +1,49 @@
+---
+name: deliver
+description: Takes one task from request to proven result. Use when the user hands over a feature, bug, or other change, asks for the next task, or asks to continue one that is in progress.
+---
+
+# Deliver a task
+
+## 0. Resume or start
+
+1. Run `make status`. If the task is already there, check out its branch, read the task file, and continue from `next`. Leave `blocked` tasks alone unless the user brought them up.
+2. For new work, read `docs/brief.md`. If the request conflicts with a non-goal, say so before starting.
+3. Pick the tier from the table in `AGENTS.md`. Small: skip to step 3.
+
+## 1. Write it down
+
+1. Create a branch, then the file: `make task T="..."`. Format: `docs/tasks/README.md`.
+{%- if 'github' in modules %} Record the GitHub issue as `issue: <number>`.{% endif %}
+2. Request: the user's words, unedited.
+3. Approach: for a bug, the cause with `file:line`, checked against the code. For anything else, what changes and what does not.
+4. Acceptance: items someone else could check. `A` for what you can prove by running something, `M` for what needs a person. Keep `M` short.
+5. Set `status: doing` and a real `next`. Commit.
+
+## 2. High tier only
+
+Set `status: blocked`, name the open question in `next`, and get the user's agreement on the task file before writing code. Write the rollback under Approach.
+{%- if 'review' in modules %} Run `spec-review` first and fix what it finds, so the user reads a sound plan.{% endif %}
+
+## 3. Build
+
+- Bug: write the failing test first. If it passes before the fix, the stated cause is wrong; go back to step 1.
+- Commit each finished step. Update `next` in the same commit.
+- A check that fails three times for the same reason means the approach is wrong. Stop and rethink, or ask.
+
+## 4. Prove it
+
+1. Commit, then run `make verify`. Any later change to code or tests makes this result stale: run it again.
+2. Fill in one Evidence row per `A` item: the command, its result, and the commit. Then tick the box.
+3. Set `status: review`.
+{%- if 'review' in modules %}
+4. Normal and high tiers: run `change-review` in a fresh context. Fix real defects with a test, then repeat this step. Two failed reviews in a row: stop and tell the user.
+{%- endif %}
+
+## 5. Finish
+
+1. Merge the way this project does it. Never force-push a shared branch.
+2. Tell the user the result first, then what they should check (`M` items) and anything you could not verify.
+3. While `M` items are open, keep `status: review` and put what you wait for in `next`. When all boxes are ticked, set `status: done`.
+4. A decision that outlives this task goes in `docs/adr/`.
+5. If the user finds a defect afterwards, fix it as a new task, and add the check that would have caught it.

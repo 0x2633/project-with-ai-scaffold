@@ -1,0 +1,6 @@
+# Semgrep exceptions for `make security-scan` (`scripts/security_scan.py`).
+#
+# One [[allow]] per rule and file: `rule` (the rule id or registry check_id),
+# `path` (exact repo-relative path), and `reason`. `scripts/security_scan.py` fails
+# the scan on an entry without a reason and on an entry no finding uses.
+# `nosemgrep` comments in code are ignored (--disable-nosem).

@@ -1,0 +1,63 @@
+# AGENTS.md
+
+Rules for AI agents in this repository. Only what the code cannot tell you belongs here; keep it under 100 lines.
+
+**{{ project_name }}**: {{ description }}
+
+Read `docs/brief.md` before deciding what to build. It holds the goal, the non-goals, and how success is judged.
+
+## Rules
+
+1. **Prove it.** Work is done when `make verify` passes on the final commit and every acceptance item has evidence. "Looks right" is not evidence.
+2. **Do not weaken a check to pass it.** Fix the cause, or stop and say why the check is wrong.
+3. **Write state to the repository.** Progress, decisions, and open questions go in the task file. A session can end at any moment, and the next one sees only the repository.
+4. **Do not invent.** Confirm file paths, commands, versions, and model names in this session. Mark what you could not confirm.
+5. **Stay in scope.** Report problems you notice outside the request; do not fix them unasked.
+6. **Stop and ask** before anything that cannot be undone or that widens access: deleting data, spending money, publishing, changing permissions. Also stop when two readings of the request give users different results, or when the same error comes back a third time.
+7. **Use git as the backup.** Work on a branch, commit each finished step, and never leave backup copies in the tree.
+
+## Task size
+
+| Tier | Examples | What it needs |
+| --- | --- | --- |
+| small | Wording, layout, docs, an obvious fix | No task file. For a bug, a failing test first. `make verify` |
+| normal | A feature, a bug with unclear cause, any change to a check or guard | Task file, tests, `make verify`{% if 'review' in modules %}, one `change-review`{% endif %} |
+| high | Sign-in, permissions, payments, data deletion or migration, production | Task file agreed with the user before coding{% if 'review' in modules %}, `spec-review`, `change-review`{% endif %}, rollback written down |
+
+When in doubt, take the heavier tier. The steps are in the `deliver` skill.
+
+## Commands
+
+`make help` lists everything. The three you need: `make status` (what is in progress), `make verify` (prove the work), `make doctor` (what is missing or not set up).
+
+## Where to look
+
+| When you need to | Read |
+| --- | --- |
+| Do a task from start to finish | `.agents/skills/deliver/SKILL.md` |
+| Write or continue a task file | `docs/tasks/README.md` |
+| Know why something is the way it is, or record a lasting decision | `docs/adr/README.md` |
+| Connect lint, tests, or extra checks | `mk/project.mk` |
+| Change settings, or see which modules are on | `project.toml`, `docs/modules/` |
+{%- if 'security' in modules %}
+| Handle a security scan finding | `docs/modules/security.md` |
+{%- endif %}
+{%- if 'release' in modules %}
+| Release a version | `docs/modules/release.md` |
+{%- endif %}
+{%- if 'github' in modules %}
+| File, rate, or pick GitHub issues | `docs/agents/issue-tracker.md` |
+{%- endif %}
+{%- if 'sprint' in modules %}
+| Plan or close a Sprint, or hand over manual checks | `docs/modules/sprint.md` |
+{%- endif %}
+{%- if 'inception' in modules %}
+| Judge a new product idea before building it | `.agents/skills/inception/SKILL.md` |
+{%- endif %}
+{%- if 'agent-ops' in modules %}
+| Delegate to subagents, or record a lesson | `agent-ops/dispatch.md`, `agent-ops/maintenance.md` |
+{%- endif %}
+
+## Project rules
+
+<!-- Add conventions here only when an agent has got one wrong. Delete them when they stop mattering. -->

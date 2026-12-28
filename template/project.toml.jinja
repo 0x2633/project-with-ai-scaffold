@@ -1,0 +1,101 @@
+# Settings for the scaffold's scripts. Python 3.11+ reads this file.
+
+[project]
+name = {{ project_name | tojson }}
+# "owner/repo" on GitHub. Leave empty if there is none.
+repo = {{ repo | default('', true) | tojson }}
+default_branch = {{ default_branch | tojson }}
+timezone = {{ timezone | tojson }}
+
+# Written by Copier. Change these with `copier update --data`, not by hand:
+# the files of a module do not appear because its name is listed here.
+[scaffold]
+modules = {{ modules | tojson }}
+harnesses = {{ harnesses | tojson }}
+
+# If a check can never apply, say why. An empty reason means "not wired yet",
+# which fails `make verify`. Lint and test cannot both be not applicable.
+[checks]
+lint_not_applicable = ""
+test_not_applicable = {% if stack == 'docs' %}"Documentation only; LINT_CMD checks the links"{% else %}""{% endif %}
+
+[guard]
+# Your own rules in scripts/guards/<name>.py. Module rules load by themselves.
+enabled_plugins = []
+# make targets an agent may never run.
+blocked_make_targets = ["nuke-prod", "destroy-prod"]
+{%- if 'release' in modules %}
+protected_tag_regex = '^v\d+\.\d+\.\d+'
+{%- endif %}
+{%- if 'cloud-firebase' in modules %}
+# Commands naming these are blocked unless they only read.
+prod_identifiers = []
+# Commands that write must name a target matching this.
+dev_identifier_regex = ""
+{%- endif %}
+{%- if 'security' in modules %}
+
+[security]
+# Lockfiles are found by themselves. List one here only to fail when it goes missing.
+lockfiles = []
+ignored_lockfiles = []
+# Folders whose code Semgrep scans; "." is the whole repository.
+semgrep_roots = ["."]
+semgrep_local_extensions = {{ {
+  'python': [".py"], 'node': [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"], 'go': [".go"], 'rust': [".rs"], 'flutter': [".dart"]
+}.get(stack, [".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".go", ".rs", ".dart"]) | tojson }}
+semgrep_registry_extensions = {{ {
+  'python': [".py"], 'node': [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"], 'go': [".go"], 'rust': [".rs"]
+}.get(stack, []) | tojson }}
+semgrep_registry_packs = {{ {
+  'python': ["p/python"], 'node': ["p/typescript", "p/javascript"], 'go': ["p/golang"], 'rust': ["p/rust"]
+}.get(stack, []) | tojson }}
+{%- if 'release' in modules %}
+# Changes to these do not need a security review before a release.
+{%- if stack == 'docs' %}
+# docs/ is not listed: in a documentation project it is the product.
+{%- endif %}
+gate_exempt_dirs = [{% if stack != 'docs' %}"docs/", {% endif %}"agent-ops/", "security_report/", ".github/", ".agents/", ".claude/", ".codex/"]
+gate_exempt_files = ["AGENTS.md", "CLAUDE.md", "README.md", "CHANGELOG.md", ".copier-answers.yml"]
+{%- endif %}
+{%- endif %}
+{%- if 'release' in modules %}
+
+[version]
+# Formats: plain, package.json, pyproject.toml, cargo.toml, pubspec.yaml, regex
+{%- set v = {'python': ['pyproject.toml', 'pyproject.toml'], 'node': ['package.json', 'package.json'], 'rust': ['Cargo.toml', 'cargo.toml'], 'flutter': ['pubspec.yaml', 'pubspec.yaml']}.get(stack, ['VERSION', 'plain']) %}
+file = "{{ v[0] }}"
+format = "{{ v[1] }}"
+scheme = "{{ 'semver+build' if stack == 'flutter' else 'semver' }}"
+regex = ""
+pre_bump_cmd = ""
+post_bump_cmd = ""
+{%- endif %}
+{%- if 'github' in modules %}
+
+[labels]
+file = "scripts/issue_labels.json"
+allowed_prefixes = ["area:", "priority:", "type:"]
+{%- endif %}
+
+# Tools `make doctor` looks for.
+{%- set tools = {
+  'python': [['uv', 'uv', '["uv", "--version"]', '0.5.0', 'https://docs.astral.sh/uv/']],
+  'node': [['node', 'Node.js', '["node", "--version"]', '20.0.0', 'https://nodejs.org/']],
+  'go': [['go', 'Go', '["go", "version"]', '1.22.0', 'https://go.dev/dl/']],
+  'rust': [['cargo', 'Rust', '["cargo", "--version"]', '1.75.0', 'https://rustup.rs/']],
+  'flutter': [['flutter', 'Flutter', '["flutter", "--version"]', '3.0.0', 'https://docs.flutter.dev/get-started/install']]
+}.get(stack, []) %}
+{%- for name, label, cmd, minimum, url in tools %}
+[[doctor.tools]]
+name = "{{ name }}"
+cmd = {{ cmd }}
+min_version = "{{ minimum }}"
+fix = "Install {{ label }} {{ minimum }} or newer: {{ url }}"
+{%- else %}
+# [[doctor.tools]]
+# name = "node"
+# cmd = ["node", "--version"]
+# min_version = "20.0.0"
+# fix = "Install Node.js 20 or newer"
+{%- endfor %}

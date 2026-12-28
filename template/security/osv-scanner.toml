@@ -1,0 +1,15 @@
+# osv-scanner exceptions for `make security-scan` (`scripts/security_scan.py`).
+#
+# Every entry needs an `id`, a `reason`, and an `effectiveUntil` at most 90 days ahead;
+# `scripts/security_scan.py` fails the scan otherwise, and osv-scanner reports the
+# advisory again once the date passes so each exception is re-judged.
+# Unused entries fail the scan too: delete an entry once the package is upgraded.
+# Never use [[PackageOverrides]] (it would hide whole packages).
+#
+# Example:
+#
+#   [[IgnoredVulns]]
+#   id = "GHSA-xxxx-xxxx-xxxx"
+#   effectiveUntil = 2027-03-31
+#   reason = """Which package and version, why no attacker-controlled input
+#   reaches it, and which issue upgrades it."""

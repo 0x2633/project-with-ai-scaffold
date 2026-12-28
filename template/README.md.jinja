@@ -1,0 +1,23 @@
+# {{ project_name }}
+
+{{ description }}
+
+## Start
+
+```bash
+make doctor   # what is missing or not set up yet
+make setup    # install dependencies
+make verify   # run every check
+```
+
+A new project fails `make verify` until its lint and test commands are set in [mk/project.mk](mk/project.mk). That is deliberate: a pass always means something was checked.
+
+## Find your way
+
+| File | What it holds |
+| --- | --- |
+| [docs/brief.md](docs/brief.md) | Goal, non-goals, and how success is judged |
+| [docs/tasks/](docs/tasks/README.md) | One file per task: request, status, evidence |
+| [docs/adr/](docs/adr/README.md) | Lasting decisions and their reasons |
+| [AGENTS.md](AGENTS.md) | Rules for AI agents |
+| [project.toml](project.toml) | Settings and selected modules |

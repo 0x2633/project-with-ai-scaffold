@@ -1,0 +1,65 @@
+# OS & Editor files
+.DS_Store
+*.swp
+*.swo
+*.iml
+*.ipr
+*.iws
+.idea/
+#.vscode/
+
+# Logs & temporary files
+*.log
+tmp/
+temp/
+
+# Environment variables & secrets (keep .env.example tracked)
+.env*
+!.env.example
+*.pem
+*.key
+*.p8
+*.p12
+*.mobileprovision
+*.jks
+*.keystore
+
+# AI harness local / machine-specific state
+.agents/state/
+AGENTS.override.md
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/worktrees/
+.claude/state/
+.context_snapshot.md
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Generic build & coverage outputs
+/build/
+/dist/
+/coverage/
+{%- set lang = {
+  'node': ['node_modules/', '.next/', '.nuxt/', '*.tsbuildinfo'],
+  'go': ['/bin/', '*.exe', '*.test', '*.out'],
+  'rust': ['/target/'],
+  'flutter': ['.dart_tool/', '.packages', '.flutter-plugins', '.flutter-plugins-dependencies']
+}.get(stack, []) %}
+{%- if lang %}
+
+# Language
+{% for line in lang -%}
+{{ line }}
+{% endfor -%}
+{% endif %}
