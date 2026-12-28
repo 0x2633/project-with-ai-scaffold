@@ -8,6 +8,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from paths import SCRIPTS, TEMPLATE  # noqa: E402,F401
 import bump_version  # noqa: E402
 from lib.project_config import parse_config  # noqa: E402
 

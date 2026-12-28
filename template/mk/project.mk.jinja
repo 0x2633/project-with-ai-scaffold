@@ -23,14 +23,9 @@ TEST_CMD = {{ c[2] }}
 EXTRA_CMD = {% if stack != 'docs' %}python3 scripts/check_docs.py{% endif %}
 {%- if 'release' in modules %}
 
-# --- Release ---------------------------------------------------------------
-.PHONY: project-release-check project-release
-
-project-release-check: ## Checks to run before a release (yours to fill in)
-	@echo "No project release checks configured in mk/project.mk"
-
-project-release: ## Build and publish (yours to fill in)
-	@echo "Nothing to publish: project-release in mk/project.mk is empty"
+# Extra checks before a release, and the command that builds and publishes it.
+RELEASE_CHECK_CMD =
+RELEASE_CMD =
 {%- endif %}
 
 # Your own targets go below.

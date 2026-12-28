@@ -1,3 +1,4 @@
+# ruff: noqa  (scaffold file: checked in the scaffold's own repository, not by your linter)
 """Guard plugin for the release module: tags and releases only through `make release`.
 
 A pushed release tag is public the moment it lands, and `make release` is the

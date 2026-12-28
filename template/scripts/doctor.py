@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ruff: noqa  (scaffold file: checked in the scaffold's own repository, not by your linter)
 """Check the environment and the scaffold before starting work.
 
 Prints one PASS / WARN / FAIL line per check, and a FIX line under every WARN

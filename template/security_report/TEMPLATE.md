@@ -68,7 +68,7 @@ For the first release, `<base>` is the word `initial`. Otherwise replace `<base>
 | --- | --- | --- |
 | Critical | 9.0–10.0 | Fix via TDD before merge / `make bump-*`, then re-run gates |
 | High | 7.0–8.9 | Fix via TDD before merge / `make bump-*`, then re-run gates |
-| Medium | 4.0–6.9 | Rate per `docs/agents/issue-tracker.md` (P2+ -> `[security]` issue; below -> keep in report with rating) |
+| Medium | 4.0–6.9 | Say how likely it is and what it would cost. Likely or costly -> open a task in `docs/tasks/`; otherwise -> keep it in this report with the reason |
 | Low | 0.1–3.9 | Same as Medium |
 | Informational | N/A | Record only |
 

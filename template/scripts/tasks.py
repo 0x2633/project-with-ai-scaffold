@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ruff: noqa  (scaffold file: checked in the scaffold's own repository, not by your linter)
 """Task files: create, check, and show them.
 
 One file per task at docs/tasks/NNNN-slug.md, so a new session can pick up

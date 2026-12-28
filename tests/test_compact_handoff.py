@@ -11,6 +11,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from paths import SCRIPTS, TEMPLATE  # noqa: E402,F401
 import compact_handoff  # noqa: E402
 import direct_git  # noqa: E402
 
@@ -19,7 +20,7 @@ GIT = direct_git.program() or "git"
 
 class CompactHandoffTests(unittest.TestCase):
     def test_precompact_and_reinject_use_agents_state(self):
-        script = Path(__file__).resolve().parent / "compact_handoff.py"
+        script = SCRIPTS / "compact_handoff.py"
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             env_git = {"GIT_CONFIG_NOSYSTEM": "1", "PATH": "/usr/bin:/bin", "HOME": str(root)}
@@ -27,9 +28,9 @@ class CompactHandoffTests(unittest.TestCase):
             subprocess.run([GIT, "config", "user.name", "Test"], cwd=str(root), check=True, capture_output=True, env=env_git)
             subprocess.run([GIT, "config", "user.email", "t@example.com"], cwd=str(root), check=True, capture_output=True, env=env_git)
             (root / "project.toml").write_text('[project]\nname = "demo"\n', encoding="utf-8")
-            (root / "docs").mkdir()
-            (root / "docs" / "requirements.md").write_text(
-                "### 4.1 #9: Active\nStage: 4 Build · Risk: R1 · Branch: main\n",
+            (root / "docs" / "tasks").mkdir(parents=True)
+            (root / "docs" / "tasks" / "0009-active.md").write_text(
+                "---\nid: 0009\ntitle: Active work\nstatus: doing\nnext: Ship it\n---\n",
                 encoding="utf-8",
             )
             subprocess.run([GIT, "add", "-A"], cwd=str(root), check=True, capture_output=True, env=env_git)
@@ -48,6 +49,8 @@ class CompactHandoffTests(unittest.TestCase):
             snap = root / ".agents" / "state" / "compact-handoff.md"
             self.assertTrue(snap.is_file())
             self.assertIn("sess-1", snap.read_text(encoding="utf-8"))
+            self.assertIn("Active work", snap.read_text(encoding="utf-8"))
+            self.assertIn("next: Ship it", snap.read_text(encoding="utf-8"))
 
             reinject = subprocess.run(
                 [sys.executable, str(script), "--reinject"],

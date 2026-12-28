@@ -1,3 +1,4 @@
+# ruff: noqa  (scaffold file: checked in the scaffold's own repository, not by your linter)
 """Guard plugin for the cloud-firebase module: Firebase, gcloud, and gsutil.
 
 Configure in ``project.toml``:

@@ -101,6 +101,9 @@ _exclude:
   - "{% if 'claude' not in harnesses %}/.claude{% endif %}"
   - "{% if 'codex' not in harnesses %}/.codex{% endif %}"
   - "{% if 'antigravity' not in harnesses %}/.agents/hooks.json{% endif %}"
+  # no empty folders when no module is selected
+  - "{% if not modules %}/docs/modules{% endif %}"
+  - "{% if not modules %}/mk/modules{% endif %}"
   # security
   - "{% if 'security' not in modules %}/security{% endif %}"
   - "{% if 'security' not in modules %}/scripts/security_scan.py{% endif %}"

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ruff: noqa  (scaffold file: checked in the scaffold's own repository, not by your linter)
 """Generate docs/manual_test_checklist.md: everything a person still has to check.
 
 Collects the manual items (`M1 ...`) of task files in this working tree. The

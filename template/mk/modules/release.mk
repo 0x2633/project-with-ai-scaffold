@@ -16,10 +16,12 @@ bump-major bump-minor bump-patch bump-build: security-gate verify ## Raise the v
 	@$(PYTHON) scripts/check_security_gate.py
 	@$(PYTHON) scripts/bump_version.py $(patsubst bump-%,%,$@)
 
-release-check: security-gate project-release-check ## Everything that must hold before a release
+release-check: security-gate ## Everything that must hold before a release
+	$(if $(strip $(RELEASE_CHECK_CMD)),$(RELEASE_CHECK_CMD),@echo "RELEASE_CHECK_CMD is empty in mk/project.mk: no project checks before release")
 	@$(PYTHON) scripts/bump_version.py --check-tag
 
-release: release-check verify project-release ## Verify, publish, then push the release tag
+release: release-check verify ## Verify, publish, then push the release tag
+	$(if $(strip $(RELEASE_CMD)),$(RELEASE_CMD),@echo "RELEASE_CMD is empty in mk/project.mk: only the tag is published")
 	@$(MAKE) --no-print-directory push-release
 
 push-release: security-gate ## Push the default branch and the one release tag at HEAD

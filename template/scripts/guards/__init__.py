@@ -1,3 +1,4 @@
+# ruff: noqa  (scaffold file: checked in the scaffold's own repository, not by your linter)
 """Guard plugin protocol and declarative CLI guard helpers.
 
 Plugins live at ``scripts/guards/<name>.py``. A plugin named after a module in

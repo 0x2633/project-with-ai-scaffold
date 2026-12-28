@@ -9,6 +9,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from paths import SCRIPTS, TEMPLATE  # noqa: E402,F401
 import direct_git  # noqa: E402
 from lib.project_config import (  # noqa: E402
     load_config,
@@ -36,8 +37,9 @@ class ProjectConfigTests(unittest.TestCase):
         self.assertEqual(cfg.project.default_branch, "main")
         self.assertEqual(cfg.version.format, "plain")
         self.assertEqual(cfg.version.scheme, "semver")
-        self.assertEqual(cfg.spec.first_section, 1)
-        self.assertEqual(cfg.spec.manual_id_prefixes, ("M", "T"))
+        self.assertEqual(cfg.scaffold.modules, ())
+        self.assertEqual(cfg.checks.lint_not_applicable, "")
+        self.assertEqual(cfg.tasks.manual_id_prefixes, ("M",))
         self.assertEqual(cfg.security.lockfiles, ())
         self.assertEqual(cfg.guard.enabled_plugins, ())
 
@@ -59,11 +61,11 @@ class ProjectConfigTests(unittest.TestCase):
 
     def test_manual_prefix_cannot_include_A(self):
         with self.assertRaises(ValueError):
-            parse_config({"spec": {"manual_id_prefixes": ["A", "M"]}})
+            parse_config({"tasks": {"manual_id_prefixes": ["A", "M"]}})
 
-    def test_first_section_must_be_positive(self):
+    def test_unknown_harness_rejected(self):
         with self.assertRaises(ValueError):
-            parse_config({"spec": {"first_section": 0}})
+            parse_config({"scaffold": {"harnesses": ["cursor"]}})
 
     def test_load_from_head_ignores_dirty_worktree(self):
         with tempfile.TemporaryDirectory() as tmp:

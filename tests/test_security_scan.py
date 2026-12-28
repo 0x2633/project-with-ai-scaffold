@@ -11,6 +11,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from paths import SCRIPTS, TEMPLATE  # noqa: E402,F401
 import direct_git  # noqa: E402
 import doctor  # noqa: E402
 import security_scan  # noqa: E402
@@ -20,15 +21,57 @@ TODAY = datetime.date(2026, 12, 28)
 
 
 class SecurityScanUnitTests(unittest.TestCase):
-    def test_undeclared_lockfile_detected_fail_closed(self):
+    def test_lockfiles_are_found_without_declaring_them(self):
         files = ["src/app.py", "uv.lock", "web/pnpm-lock.yaml"]
-        undeclared = security_scan.find_undeclared_lockfiles(files, ["uv.lock"], [])
-        self.assertEqual(undeclared, ["web/pnpm-lock.yaml"])
-        ignored = security_scan.find_undeclared_lockfiles(files, ["uv.lock"], ["web/pnpm-lock.yaml"])
-        self.assertEqual(ignored, [])
+        self.assertEqual(security_scan.find_lockfiles(files, []), ["uv.lock", "web/pnpm-lock.yaml"])
+        self.assertEqual(security_scan.find_lockfiles(files, ["web/pnpm-lock.yaml"]), ["uv.lock"])
+
+    def test_dependencies_without_a_lockfile_fail(self):
+        def run(cmd, timeout, cwd=None, env=None):
+            raise AssertionError("must fail before scanning")
+
+        for name, text in (
+            ("package.json", '{"dependencies": {"left-pad": "1"}}'),
+            ("pyproject.toml", '[project]\ndependencies = ["requests"]\n'),
+            ("go.mod", "module x\n\nrequire (\n\ta.b/c v1.0.0\n)\n"),
+            ("Cargo.toml", '[dependencies]\nserde = "1"\n'),
+        ):
+            with tempfile.TemporaryDirectory() as tmp:
+                (Path(tmp) / name).write_text(text, encoding="utf-8")
+                res = security_scan.osv_scan(run, tmp, tmp, [], files=[name])
+                self.assertEqual((res.status, name in res.detail), ("FAIL", True), res)
+                lock = {"package.json": "package-lock.json", "go.mod": "go.sum", "Cargo.toml": "Cargo.lock"}.get(name, "uv.lock")
+                self.assertEqual(security_scan.unpinned_manifests(tmp, [name, lock], [lock]), [])
+
+    def test_a_manifest_without_dependencies_is_not_a_finding(self):
+        self.assertFalse(security_scan.declares_dependencies("package.json", '{"name": "x"}'))
+        self.assertFalse(security_scan.declares_dependencies("pyproject.toml", '[project]\nname = "x"\ndependencies = []\n'))
+        self.assertFalse(security_scan.declares_dependencies("go.mod", "module x\n\ngo 1.22\n"))
+
+    def test_roots(self):
+        for roots in (("src",), ("src/",), (".",), ("./",), ("./src/",)):
+            self.assertTrue(security_scan.under_roots("src/a.go", roots), roots)
+        self.assertFalse(security_scan.under_roots("srcs/a.go", ("src",)))
+        self.assertFalse(security_scan.under_roots("cmd/a.go", ("src/", "lib/")))
+
+    def test_source_outside_the_roots_fails_instead_of_scanning_nothing(self):
+        def run(cmd, timeout, cwd=None, env=None):
+            raise AssertionError("must fail before scanning")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            results = security_scan.semgrep_scan(
+                run, tmp, tmp, ["cmd/main.go"], roots=("src/",), local_extensions=(".go",),
+                registry_extensions=(".go",), registry_packs=["p/golang"],
+            )
+            self.assertEqual([r.status for r in results], ["FAIL"])
+            self.assertIn("cmd/main.go", results[0].detail)
+
+    def test_scaffold_file_list_matches_the_template(self):
+        shipped = {f"scripts/{p.name}" for p in SCRIPTS.glob("*.py")}
+        self.assertEqual(shipped, set(security_scan.SCAFFOLD_FILES))
 
     def test_allowlists_on_template_repo_pass(self):
-        sec_dir = Path(__file__).resolve().parent.parent / "security"
+        sec_dir = TEMPLATE / "security"
         problems = security_scan.validate_allowlists(str(sec_dir), TODAY)
         self.assertEqual(problems, [])
 
@@ -65,10 +108,10 @@ class SecurityScanUnitTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             res = security_scan.osv_scan(run, Path(tmp), Path(tmp), [])
-            self.assertEqual(res.status, "PASS")
+            self.assertEqual(res.status, "SKIP")
             self.assertIn("no lockfiles", res.detail)
 
-    def test_empty_registry_packs_passes(self):
+    def test_no_rules_is_reported_as_skipped_not_passed(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "security" / "semgrep").mkdir(parents=True)
@@ -83,13 +126,14 @@ class SecurityScanUnitTests(unittest.TestCase):
                 registry_extensions=(),
                 registry_packs=[],
             )
-            self.assertTrue(all(r.status == "PASS" for r in results), results)
+            self.assertEqual([r.status for r in results], ["SKIP", "SKIP", "PASS"], results)
+            self.assertEqual(security_scan.exit_code(results), 0)
 
 
 @unittest.skipIf(os.environ.get("SECURITY_SCAN_SKIP_INTEGRATION") == "1", "integration skipped")
 class SecurityScanIntegrationTests(unittest.TestCase):
     def test_real_gitleaks_and_semgrep_sandbox_safe(self):
-        root = Path(__file__).resolve().parent.parent
+        root = TEMPLATE
         pins = doctor.security_pins(root)
         run = security_scan.subprocess_runner()
         pre = security_scan.preflight(run, pins)

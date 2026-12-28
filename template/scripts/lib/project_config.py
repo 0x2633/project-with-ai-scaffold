@@ -1,3 +1,4 @@
+# ruff: noqa  (scaffold file: checked in the scaffold's own repository, not by your linter)
 """Load and validate project.toml using Python 3.11+ stdlib tomllib."""
 
 from __future__ import annotations

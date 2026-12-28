@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ruff: noqa  (scaffold file: checked in the scaffold's own repository, not by your linter)
 """Run one project check, and fail when the check is not wired or checked nothing.
 
   python3 scripts/run_check.py {setup,lint,test,extra}

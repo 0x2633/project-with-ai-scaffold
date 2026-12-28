@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ruff: noqa  (scaffold file: checked in the scaffold's own repository, not by your linter)
 """Generate docs/ROADMAP.md.
 
 One page for the project owner: what is in progress, what waits for them, what

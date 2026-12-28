@@ -1,3 +1,4 @@
+# ruff: noqa  (scaffold file: checked in the scaffold's own repository, not by your linter)
 """Guard plugin for the github module: no raw API writes.
 
 ``gh api`` can do anything the token allows, including deleting a repository,

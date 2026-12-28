@@ -9,6 +9,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from paths import SCRIPTS, TEMPLATE  # noqa: E402,F401
 import check_security_gate  # noqa: E402
 import direct_git  # noqa: E402
 
@@ -92,6 +93,57 @@ class CheckSecurityGateTests(unittest.TestCase):
 
             res = check_security_gate.check(root, run=fake_run)
             self.assertEqual(res.status, "PASS", check_security_gate.render(res))
+
+    def test_first_release_needs_a_review_of_everything(self):
+        """No v* tag on origin yet: `initial` is the base, and one report can satisfy it."""
+        real_run = check_security_gate.git_runner
+
+        def no_tags(cmd, cwd=None, env=None, timeout=60):
+            if "ls-remote" in cmd:
+                return 0, "", ""
+            return real_run(cmd, cwd=cwd, env=env, timeout=timeout)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _, head = self._setup_repo(root)
+            _git(root, "tag", "-d", "v0.1.0")
+            before = check_security_gate.check(root, run=no_tags)
+            self.assertEqual(before.status, "FAIL")
+            self.assertIn("src/main.py", before.detail)
+            self.assertIn("Security gate: PASS initial..", before.fix)
+
+            (root / "security_report").mkdir()
+            report = root / "security_report" / "batch-0.1.0.md"
+            report.write_text(f"Security gate: PASS {head}..{head}\n", encoding="utf-8")
+            _git(root, "add", "-A")
+            _git(root, "commit", "-m", "docs: a review that skips the start")
+            self.assertEqual(check_security_gate.check(root, run=no_tags).status, "FAIL")
+
+            report.write_text(f"Security gate: PASS initial..{head}\n", encoding="utf-8")
+            _git(root, "commit", "-am", "docs: full review")
+            res = check_security_gate.check(root, run=no_tags)
+            self.assertEqual(res.status, "PASS", check_security_gate.render(res))
+
+            (root / "src" / "main.py").write_text("x = 3\n", encoding="utf-8")
+            _git(root, "commit", "-am", "feat: after the review")
+            self.assertEqual(check_security_gate.check(root, run=no_tags).status, "FAIL")
+
+    def test_fail_line_from_initial_voids_the_pass(self):
+        real_run = check_security_gate.git_runner
+
+        def no_tags(cmd, cwd=None, env=None, timeout=60):
+            return (0, "", "") if "ls-remote" in cmd else real_run(cmd, cwd=cwd, env=env, timeout=timeout)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _, head = self._setup_repo(root)
+            (root / "security_report").mkdir()
+            (root / "security_report" / "a.md").write_text(
+                f"Security gate: PASS initial..{head}\n\nSecurity gate: FAIL initial..{head}\n", encoding="utf-8"
+            )
+            _git(root, "add", "-A")
+            _git(root, "commit", "-m", "docs: both")
+            self.assertEqual(check_security_gate.check(root, run=no_tags).status, "FAIL")
 
     def test_version_only_plain_and_json_helpers(self):
         with tempfile.TemporaryDirectory() as tmp:

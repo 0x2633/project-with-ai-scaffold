@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ruff: noqa  (scaffold file: checked in the scaffold's own repository, not by your linter)
 """Pre-release security gate: every release batch must be security reviewed.
 
 Reads configuration strictly from HEAD:project.toml (``load_config(root, from_head=True)``)

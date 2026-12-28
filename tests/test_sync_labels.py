@@ -8,12 +8,13 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from paths import SCRIPTS, TEMPLATE  # noqa: E402,F401
 import sync_labels  # noqa: E402
 
 
 class SyncLabelsTests(unittest.TestCase):
     def test_starter_issue_labels_json_valid(self):
-        path = Path(__file__).resolve().parent / "issue_labels.json"
+        path = SCRIPTS / "issue_labels.json"
         data = json.loads(path.read_text(encoding="utf-8"))
         sync_labels.validate(data, allowed_prefixes=("area:", "priority:", "type:"))
 

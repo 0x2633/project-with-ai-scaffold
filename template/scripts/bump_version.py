@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ruff: noqa  (scaffold file: checked in the scaffold's own repository, not by your linter)
 """Cross-platform version bumper and release commit/tag helper.
 
 Reads and updates the configured version file in project.toml without

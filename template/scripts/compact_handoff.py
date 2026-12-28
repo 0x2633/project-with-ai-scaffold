@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ruff: noqa  (scaffold file: checked in the scaffold's own repository, not by your linter)
 """Keep in-flight state across compaction.
 
 PreCompact (`--precompact`) writes a snapshot of the state a script can see

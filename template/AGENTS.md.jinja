@@ -38,7 +38,7 @@ When in doubt, take the heavier tier. The steps are in the `deliver` skill.
 | Write or continue a task file | `docs/tasks/README.md` |
 | Know why something is the way it is, or record a lasting decision | `docs/adr/README.md` |
 | Connect lint, tests, or extra checks | `mk/project.mk` |
-| Change settings, or see which modules are on | `project.toml`, `docs/modules/` |
+| Change settings, or see which modules are on | `project.toml`{% if modules %}, `docs/modules/`{% endif %} |
 {%- if 'security' in modules %}
 | Handle a security scan finding | `docs/modules/security.md` |
 {%- endif %}

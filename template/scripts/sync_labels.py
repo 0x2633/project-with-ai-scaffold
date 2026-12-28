@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ruff: noqa  (scaffold file: checked in the scaffold's own repository, not by your linter)
 """Create configured GitHub labels and attach them to issues.
 
 Reads the label snapshot file configured in project.toml ([labels].file,

@@ -11,15 +11,21 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from paths import SCRIPTS, TEMPLATE  # noqa: E402,F401
+from render import full_project  # noqa: E402
 import guard_bash  # noqa: E402
 from lib.project_config import parse_config  # noqa: E402
 
-SCRIPT = Path(__file__).resolve().parent / "guard_bash.py"
-REPO_ROOT = SCRIPT.parent.parent
+REPO_ROOT = full_project()
+SCRIPT = REPO_ROOT / "scripts" / "guard_bash.py"
 
 
 def _default_ctx():
     return guard_bash.build_context(parse_config({}))
+
+
+def _release_ctx():
+    return guard_bash.build_context(parse_config({"scaffold": {"modules": ["security", "release", "github"]}}))
 
 
 def _firebase_ctx():
@@ -27,7 +33,7 @@ def _firebase_ctx():
         parse_config(
             {
                 "guard": {
-                    "enabled_plugins": ["firebase_gcp"],
+                    "enabled_plugins": ["cloud_firebase"],
                     "prod_identifiers": ["acme-prod-123"],
                     "dev_identifier_regex": r"^acme-dev(-[a-z0-9-]+)?$",
                 }
@@ -51,10 +57,12 @@ class GuardBashUnitTests(unittest.TestCase):
             self.assertIsNone(guard_bash.check(cmd, ctx=ctx), f"Should allow: {cmd}")
 
     def test_blocks_dangerous_git_and_make(self):
-        ctx = _default_ctx()
+        ctx = _release_ctx()
         for cmd in (
             "git push --tags",
             "git push --follow-tags",
+            "git push origin tag v1.0.0",
+            "git -c push.followTags=true push",
             "git push origin refs/tags/v1.0.0",
             "git push --force origin main",
             "git push -f origin main",
@@ -68,8 +76,22 @@ class GuardBashUnitTests(unittest.TestCase):
         ):
             self.assertIsNotNone(guard_bash.check(cmd, ctx=ctx), f"Should block: {cmd}")
 
-    def test_blocks_shell_bypasses(self):
+    def test_core_blocks_only_what_cannot_be_undone(self):
         ctx = _default_ctx()
+        for cmd in ("git push --force origin main", "git push --mirror", "git push origin :main", "git push -f", "git commit -n -m x", "make nuke-prod"):
+            self.assertIsNotNone(guard_bash.check(cmd, ctx=ctx), f"Should block: {cmd}")
+        for cmd in ("git push origin v1.0.0", "git push --tags", "gh release create v1", "gh api -X POST repos/a/b/issues"):
+            self.assertIsNone(guard_bash.check(cmd, ctx=ctx), f"Belongs to a module, not the core: {cmd}")
+
+    def test_module_rules_add_to_the_core_rules(self):
+        ctx = _release_ctx()
+        self.assertIsNotNone(guard_bash.check("git push --force origin main", ctx=ctx))
+        self.assertIsNotNone(guard_bash.check("git push origin v1.0.0", ctx=ctx))
+        self.assertIsNotNone(guard_bash.check("gh release create v1", ctx=ctx))
+        self.assertIsNotNone(guard_bash.check("gh api -X DELETE repos/a/b", ctx=ctx))
+
+    def test_blocks_shell_bypasses(self):
+        ctx = _release_ctx()
         for cmd in (
             "echo 'git push --tags' | sh",
             "bash -c 'git push --force origin main'",
@@ -126,7 +148,7 @@ class GuardBashSubprocessTests(unittest.TestCase):
             )
 
     def test_claude_and_codex_exit_2_on_block(self):
-        payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": "git push --tags"}})
+        payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": "git push --mirror"}})
         for harness in ("claude", "codex"):
             proc = self._run_hook(harness, payload)
             self.assertEqual(proc.returncode, 2, f"{harness} should exit 2")
@@ -146,7 +168,7 @@ class GuardBashSubprocessTests(unittest.TestCase):
         # Antigravity executes hooks with cwd=.agents/ and expects exit 0 + protojson decision.
         agy_cwd = REPO_ROOT / ".agents"
         deny_payload = json.dumps(
-            {"toolCall": {"name": "run_command", "args": {"CommandLine": "git push --tags"}}}
+            {"toolCall": {"name": "run_command", "args": {"CommandLine": "git push --mirror"}}}
         )
         deny_proc = self._run_hook("agy", deny_payload, cwd=agy_cwd)
         self.assertEqual(deny_proc.returncode, 0)

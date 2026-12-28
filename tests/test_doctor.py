@@ -8,6 +8,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from paths import SCRIPTS, TEMPLATE  # noqa: E402,F401
 import doctor  # noqa: E402
 from lib.project_config import DoctorTool  # noqa: E402
 
@@ -57,13 +58,12 @@ class DoctorTests(unittest.TestCase):
         )
         self.assertEqual(doctor.check_declared_tool(old_run, opt_tool).status, "WARN")
 
-    def test_security_pins_and_harnesses_on_template_repo(self):
-        root = Path(__file__).resolve().parent.parent
+    def test_security_pins_on_template(self):
+        root = TEMPLATE
         pins = doctor.security_pins(root)
         self.assertIn("gitleaks", pins)
         self.assertIn("osv-scanner", pins)
         self.assertIn("semgrep", pins)
-        self.assertEqual(doctor.check_harnesses(root).status, "PASS")
 
     def test_semgrep_env_returns_dict(self):
         env = doctor.semgrep_env({"HOME": "/nonexistent-readonly-path-xyz"})
@@ -72,7 +72,7 @@ class DoctorTests(unittest.TestCase):
 
     def test_missing_harness_file_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
-            res = doctor.check_harnesses(Path(tmp))
+            res = doctor.check_harnesses(Path(tmp), ("claude",))
             self.assertEqual(res.status, "FAIL")
 
 

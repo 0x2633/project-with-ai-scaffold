@@ -15,7 +15,7 @@
 
    **First release:** there is no earlier tag, so write `initial` instead of `v1.2.0` and review the whole repository.
 3. `make bump-patch`, `make bump-minor`, or `make bump-major`. This runs the gate and `make verify`, then writes the version and changelog, commits, and tags.
-4. `make release`. This runs `project-release` from `mk/project.mk`, then pushes the default branch and that one tag.
+4. `make release`. This runs `RELEASE_CMD` from `mk/project.mk`, then pushes the default branch and that one tag.
 
 Do not push tags or create GitHub releases by hand; the guard blocks it, because that would skip the gate.
 

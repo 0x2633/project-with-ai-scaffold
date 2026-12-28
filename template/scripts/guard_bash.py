@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ruff: noqa  (scaffold file: checked in the scaffold's own repository, not by your linter)
 """PreToolUse / shell guard for Claude Code, Codex, and Antigravity hooks.
 
 Reads the hook payload on stdin and supports ``--harness {auto,claude,codex,agy}``:
