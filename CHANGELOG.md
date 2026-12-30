@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3] - 2026-12-30
+
+### Fixed
+
+- Go projects with dependencies can pass `make verify`. The vulnerability scan gave osv-scanner `go.sum`, which it cannot read; it now gives it the `go.mod` beside it.
+- When osv-scanner cannot read a lockfile, the scan says so. Before, it blamed the network.
+
 ## [0.1.2] - 2026-12-28
 
 Four problems found by building a small todo project from an empty folder.
