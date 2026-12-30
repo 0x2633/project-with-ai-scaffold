@@ -98,6 +98,10 @@ OSV_FIX = (
     "Upgrade the package; or add an [[IgnoredVulns]] entry with a reason and an effectiveUntil at most "
     f"{MAX_IGNORE_DAYS} days ahead to security/osv-scanner.toml"
 )
+OSV_UNREADABLE_FIX = (
+    "osv-scanner cannot read this file. Regenerate the lockfile with its package "
+    "manager, or use a format that osv-scanner supports (for bun: bun.lock, not bun.lockb)"
+)
 SEMGREP_FIX = (
     "Fix the code; or add an [[allow]] entry (rule, path, reason) to security/semgrep-allowlist.toml. "
     "nosemgrep comments are ignored"
@@ -591,7 +595,18 @@ def unpinned_manifests(target: str, files: list[str], known_locks: list[str]) ->
     return found
 
 
-OSV_NO_PACKAGES = 128  # its own exit code; a lockfile it cannot read exits 127
+OSV_NO_PACKAGES = 128  # its own exit code; being offline and a lockfile it cannot read both exit 127
+OSV_UNREADABLE = re.compile(r"could not determine extractor|could not extract|extraction failed on specified lockfile")
+
+
+def osv_input(lockfile: str) -> str:
+    """The file osv-scanner reads for a lockfile. go.sum only holds checksums; the versions are in go.mod."""
+    folder, name = os.path.split(lockfile)
+    return os.path.join(folder, "go.mod") if name == "go.sum" else lockfile
+
+
+def osv_failure_fix(stderr: str) -> str:
+    return OSV_UNREADABLE_FIX if OSV_UNREADABLE.search(stderr) else NETWORK_FIX
 
 
 def osv_scan(
@@ -612,8 +627,9 @@ def osv_scan(
                 listing(f"{len(unpinned)} manifest(s) declare dependencies but have no lockfile", unpinned),
                 "Install the dependencies and commit the lockfile; without it nobody knows which versions run",
             )
-        lockfiles = list(dict.fromkeys([*lockfiles, *find_lockfiles(files, ignored_lockfiles)]))
-    missing = [lf for lf in lockfiles if not os.path.isfile(os.path.join(target, lf))]
+        lockfiles = [*lockfiles, *find_lockfiles(files, ignored_lockfiles)]
+    listed, lockfiles = lockfiles, list(dict.fromkeys(osv_input(lf) for lf in lockfiles))
+    missing = [lf for lf in dict.fromkeys([*listed, *lockfiles]) if not os.path.isfile(os.path.join(target, lf))]
     if missing:
         return Result(
             "FAIL",
@@ -648,7 +664,7 @@ def osv_scan(
             )
         return Result("SKIP", "osv", f"no dependencies: {len(lockfiles)} lockfile(s) list no packages", "")
     if code not in (0, 1):
-        return Result("FAIL", "osv", f"did not complete (exit {code}): {first_line(err)}", NETWORK_FIX)
+        return Result("FAIL", "osv", f"did not complete (exit {code}): {first_line(err)}", osv_failure_fix(err))
     try:
         report = json.loads(out)
     except ValueError:

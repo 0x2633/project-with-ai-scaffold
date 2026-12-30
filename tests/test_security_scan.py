@@ -116,6 +116,47 @@ class SecurityScanUnitTests(unittest.TestCase):
                 res = security_scan.osv_scan(run, tmp, tmp, [], files=["package.json", "package-lock.json"])
                 self.assertEqual(res.status, status, res.detail)
 
+    def test_go_dependencies_are_read_from_go_mod(self):
+        """osv-scanner exits 127 on go.sum: it reads Go dependencies from go.mod only."""
+        seen = []
+
+        def run(cmd, timeout, cwd=None, env=None):
+            seen.extend(cmd[i + 1] for i, part in enumerate(cmd) if part == "--lockfile")
+            return 0, '{"results": []}', ""
+
+        with tempfile.TemporaryDirectory() as tmp:
+            files = ["go.mod", "go.sum", "tools/go.mod", "tools/go.sum", "web/package-lock.json"]
+            for name in files:
+                (Path(tmp) / name).parent.mkdir(exist_ok=True)
+                (Path(tmp) / name).write_text("module x\n", encoding="utf-8")
+            res = security_scan.osv_scan(run, tmp, tmp, ["go.sum"], files=files)
+            self.assertEqual(res.status, "PASS", res)
+            self.assertEqual(seen, ["go.mod", "tools/go.mod", "web/package-lock.json"])
+            seen.clear()
+            security_scan.osv_scan(run, tmp, tmp, [], files=files, ignored_lockfiles=["tools/go.sum"])
+            self.assertEqual(seen, ["go.mod", "web/package-lock.json"])
+
+    def test_a_listed_go_sum_that_is_missing_fails(self):
+        def run(cmd, timeout, cwd=None, env=None):
+            raise AssertionError("must fail before scanning")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "go.mod").write_text("module x\n", encoding="utf-8")
+            res = security_scan.osv_scan(run, tmp, tmp, ["go.sum"], files=["go.mod"])
+            self.assertEqual((res.status, res.detail), ("FAIL", "lockfile missing: go.sum"))
+
+    def test_a_file_osv_cannot_read_is_not_blamed_on_the_network(self):
+        """osv-scanner exits 127 both offline and for a file it cannot read, so only its message tells them apart."""
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "bun.lockb").write_text("x", encoding="utf-8")
+            for err, network in (
+                ('could not determine extractor suitable to this file: "bun.lockb"', False),
+                ("Error during extraction: could not extract: toml: line 1\nextraction failed on specified lockfile", False),
+                ('Error during extraction: (extracting as vulnmatch/osvdev) request failed: Post "https://api.osv.dev/v1/querybatch"', True),
+            ):
+                res = security_scan.osv_scan(lambda *a, **k: (127, "", err), tmp, tmp, ["bun.lockb"])
+                self.assertEqual((res.status, "network" in res.fix), ("FAIL", network), res)
+
     def test_osv_scan_passes_when_zero_lockfiles(self):
         def run(cmd, timeout, cwd=None, env=None):
             raise AssertionError("osv-scanner should not run when no lockfiles exist")

@@ -15,16 +15,8 @@ flowchart LR
 
 需要 git、make、Python 3.11 以上，以及 [uv](https://docs.astral.sh/uv/)（用來執行 Copier）。
 
-第一次使用時，先把腳手架還原成 git repo：
-
 ```bash
-git clone ~/Downloads/scaffold.bundle ~/Repos/scaffold
-```
-
-之後每個新專案：
-
-```bash
-uvx copier copy ~/Repos/scaffold ~/Repos/my-project
+uvx copier copy gh:0x2633/project-with-ai-scaffold ~/Repos/my-project
 cd ~/Repos/my-project
 git init -b main && git add -A && git commit -m "Start from the scaffold"
 make doctor     # 還缺什麼
@@ -32,7 +24,7 @@ make setup      # 安裝 lint 與測試工具（純文件專案不需要）
 make verify     # 寫出第一個測試之前會失敗，這是刻意的
 ```
 
-腳手架的位置請寫絕對路徑或網址，不要寫 `./scaffold`。這個位置會記在專案裡，更新時靠它找到新版本。推上 GitHub 後，可以改用 `gh:帳號/repo`。
+`gh:0x2633/project-with-ai-scaffold` 就是這個 GitHub repo，不必先下載。Copier 會取用最新的版本標籤，並把來源記在專案的 `.copier-answers.yml`，更新時靠它找到新版本。
 
 接著填寫 `docs/brief.md`（這個專案是什麼、不做什麼），並確認 `mk/project.mk` 裡的指令符合你的專案。Python、Node、Go、Rust、Flutter 會先填好常用指令。Python 專案另附 `pyproject.toml`；其他語言請先用自己的工具建立專案檔（例如 `npm init -y`、`go mod init`），少了它 `make doctor` 會指出來並告訴你指令。純文件專案不必寫測試，已附上原因並改為檢查連結。
 
@@ -73,6 +65,8 @@ uvx copier update                                        # 帶入腳手架的新
 uvx copier update --data 'modules=["security","github"]' # 改成這兩個模組（寫完整清單）
 ```
 
+專案若是從電腦上的腳手架資料夾產生的，請先把 `.copier-answers.yml` 的 `_src_path` 改成 `gh:0x2633/project-with-ai-scaffold` 並提交，之後就會從 GitHub 更新。
+
 下表是更新時誰說了算：
 
 | 檔案 | 更新時 |
@@ -103,8 +97,10 @@ uvx copier update --data 'modules=["security","github"]' # 改成這兩個模組
 ## 修改腳手架本身
 
 ```bash
+git clone https://github.com/0x2633/project-with-ai-scaffold.git && cd project-with-ai-scaffold
 python3 -m unittest discover -s tests     # 需要 copier 在 PATH；約一分半鐘
-git tag v0.2.0                            # 專案只會更新到有標籤的版本
+git tag vX.Y.Z                            # 專案只會更新到有標籤的版本
+git push origin main vX.Y.Z               # 標籤要推上去，專案才看得到
 ```
 
 - `copier.yml`：問題、哪些檔案屬於哪個模組、更新時不碰哪些檔案。
