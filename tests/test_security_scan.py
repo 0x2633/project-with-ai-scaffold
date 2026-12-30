@@ -136,6 +136,15 @@ class SecurityScanUnitTests(unittest.TestCase):
             security_scan.osv_scan(run, tmp, tmp, [], files=files, ignored_lockfiles=["tools/go.sum"])
             self.assertEqual(seen, ["go.mod", "web/package-lock.json"])
 
+    def test_a_listed_go_sum_that_is_missing_fails(self):
+        def run(cmd, timeout, cwd=None, env=None):
+            raise AssertionError("must fail before scanning")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "go.mod").write_text("module x\n", encoding="utf-8")
+            res = security_scan.osv_scan(run, tmp, tmp, ["go.sum"], files=["go.mod"])
+            self.assertEqual((res.status, res.detail), ("FAIL", "lockfile missing: go.sum"))
+
     def test_a_file_osv_cannot_read_is_not_blamed_on_the_network(self):
         """osv-scanner exits 127 both offline and for a file it cannot read, so only its message tells them apart."""
         with tempfile.TemporaryDirectory() as tmp:

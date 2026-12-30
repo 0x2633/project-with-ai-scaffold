@@ -628,8 +628,8 @@ def osv_scan(
                 "Install the dependencies and commit the lockfile; without it nobody knows which versions run",
             )
         lockfiles = [*lockfiles, *find_lockfiles(files, ignored_lockfiles)]
-    lockfiles = list(dict.fromkeys(osv_input(lf) for lf in lockfiles))
-    missing = [lf for lf in lockfiles if not os.path.isfile(os.path.join(target, lf))]
+    listed, lockfiles = lockfiles, list(dict.fromkeys(osv_input(lf) for lf in lockfiles))
+    missing = [lf for lf in dict.fromkeys([*listed, *lockfiles]) if not os.path.isfile(os.path.join(target, lf))]
     if missing:
         return Result(
             "FAIL",

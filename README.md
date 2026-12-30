@@ -99,8 +99,8 @@ uvx copier update --data 'modules=["security","github"]' # 改成這兩個模組
 ```bash
 git clone https://github.com/0x2633/project-with-ai-scaffold.git && cd project-with-ai-scaffold
 python3 -m unittest discover -s tests     # 需要 copier 在 PATH；約一分半鐘
-git tag v0.2.0                            # 專案只會更新到有標籤的版本
-git push origin main v0.2.0               # 標籤要推上去，專案才看得到
+git tag vX.Y.Z                            # 專案只會更新到有標籤的版本
+git push origin main vX.Y.Z               # 標籤要推上去，專案才看得到
 ```
 
 - `copier.yml`：問題、哪些檔案屬於哪個模組、更新時不碰哪些檔案。
