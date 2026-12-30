@@ -21,10 +21,11 @@ test_not_applicable = {% if stack == 'docs' %}"Documentation only; LINT_CMD chec
 
 # The file that declares your dependencies, and the endings of your source files.
 # Checks fail while the file is missing, and lint fails while no source file of
-# your own exists: it would only have seen the scaffold's scripts. Empty = do not check.
+# your own exists: it would only have seen the scaffold's scripts. An empty manifest
+# is not checked. Empty source_extensions fail lint: list yours, such as [".java"].
 manifest = {{ {'python': 'pyproject.toml', 'node': 'package.json', 'go': 'go.mod', 'rust': 'Cargo.toml', 'flutter': 'pubspec.yaml'}.get(stack, '') | tojson }}
 source_extensions = {{ {
-  'python': [".py"], 'node': [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"], 'go': [".go"], 'rust': [".rs"], 'flutter': [".dart"]
+  'python': [".py"], 'node': [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"], 'go': [".go"], 'rust': [".rs"], 'flutter': [".dart"], 'docs': [".md"]
 }.get(stack, []) | tojson }}
 
 [guard]

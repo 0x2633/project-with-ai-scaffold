@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.4] - 2026-12-30
+
+### Fixed
+
+- With the language "other", lint no longer passes after seeing only the scaffold's scripts. It fails until `source_extensions` in `project.toml` lists the endings of your source files and one such file exists.
+
+### When you update a project whose language is "other"
+
+`make verify` fails until you list the endings, for example:
+
+```toml
+[checks]
+source_extensions = [".java"]
+```
+
 ## [0.1.3] - 2026-12-30
 
 ### Fixed

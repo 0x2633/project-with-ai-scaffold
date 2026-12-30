@@ -278,10 +278,10 @@ def check_wiring(root: str | Path, cfg: ProjectConfig) -> Result:
 
 
 def check_source(root: str | Path, cfg: ProjectConfig) -> Result | None:
-    if not cfg.checks.source_extensions:
+    if cfg.checks.lint_not_applicable:
         return None
     problem = run_check.source_problem(Path(root), cfg)
-    return Result("WARN", "source", *problem) if problem else Result("PASS", "source", "the project has its own code", "")
+    return Result("WARN", "source", *problem) if problem else Result("PASS", "source", "the project has its own source files", "")
 
 
 def check_brief(root: str | Path) -> Result:

@@ -26,7 +26,7 @@ make verify     # 寫出第一個測試之前會失敗，這是刻意的
 
 `gh:0x2633/project-with-ai-scaffold` 就是這個 GitHub repo，不必先下載。Copier 會取用最新的版本標籤，並把來源記在專案的 `.copier-answers.yml`，更新時靠它找到新版本。
 
-接著填寫 `docs/brief.md`（這個專案是什麼、不做什麼），並確認 `mk/project.mk` 裡的指令符合你的專案。Python、Node、Go、Rust、Flutter 會先填好常用指令。Python 專案另附 `pyproject.toml`；其他語言請先用自己的工具建立專案檔（例如 `npm init -y`、`go mod init`），少了它 `make doctor` 會指出來並告訴你指令。純文件專案不必寫測試，已附上原因並改為檢查連結。
+接著填寫 `docs/brief.md`（這個專案是什麼、不做什麼），並確認 `mk/project.mk` 裡的指令符合你的專案。Python、Node、Go、Rust、Flutter 會先填好常用指令。Python 專案另附 `pyproject.toml`；其他語言請先用自己的工具建立專案檔（例如 `npm init -y`、`go mod init`），少了它 `make doctor` 會指出來並告訴你指令。語言選「其他」時，請自己填 lint 與測試指令，並在 `project.toml` 的 `source_extensions` 寫上程式檔的副檔名（例如 `[".java"]`），沒填之前 lint 會失敗。純文件專案不必寫測試，已附上原因並改為檢查連結。
 
 ## 核心有什麼
 
@@ -111,6 +111,5 @@ git push origin main vX.Y.Z               # 標籤要推上去，專案才看得
 
 - `make verify` 只能確認指令真的執行、而且不是空的。測試寫得好不好，仍要靠審查。
 - Node 專案沒有宣告 lint 工具時，`npm run` 仍可能用到電腦上全域安裝的版本。Python 專案已排除這種情況。
-- 語言選「其他」時，腳手架不知道哪些是你的程式碼，無法判斷 lint 是否只看到腳手架的腳本。
 - 防護腳本擋的是常見的誤操作，不能當成安全隔離。
 - Semgrep 不掃描 `.ipynb`。

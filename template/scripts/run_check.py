@@ -14,7 +14,8 @@ has to mean that something was checked, so these all fail:
   - a missing manifest ([checks] manifest, such as pyproject.toml): the command
     could only work by accident, with tools from elsewhere on this computer;
   - lint while the project has no source file of its own ([checks]
-    source_extensions): it could only have seen the scaffold's scripts;
+    source_extensions), or does not say what its source files look like: it
+    could only have seen the scaffold's scripts;
   - a test run whose own summary says that it ran zero tests.
 """
 
@@ -104,8 +105,13 @@ def manifest_problem(root: Path, cfg: ProjectConfig) -> tuple[str, str] | None:
 
 
 def source_problem(root: Path, cfg: ProjectConfig) -> tuple[str, str] | None:
-    extensions = cfg.checks.source_extensions
-    if not extensions or has_own_source(root, extensions):
+    extensions = tuple(e for e in cfg.checks.source_extensions if e.strip())
+    if not extensions:
+        return (
+            "project.toml does not say what your source files look like, so lint may have seen only the scaffold's scripts",
+            'List their endings in project.toml, for example: [checks] source_extensions = [".java"]',
+        )
+    if has_own_source(root, extensions):
         return None
     return (
         f"this project has no {' or '.join(extensions)} file of its own yet, so lint would check nothing",

@@ -119,9 +119,46 @@ class PythonProjectTests(unittest.TestCase):
             self.assertIn(f"No module named {module}", out.stdout)
 
 
+class OtherLanguageTests(unittest.TestCase):
+    """The scaffold cannot know the source files of a language it has no preset for, so it asks."""
+
+    def test_lint_fails_until_it_can_have_seen_the_projects_own_code(self):
+        root = render(stack="other")
+        makefile = root / "mk/project.mk"
+        makefile.write_text(makefile.read_text().replace("LINT_CMD =", "LINT_CMD = python3 -m compileall -q ."), encoding="utf-8")
+        settings = root / "project.toml"
+        original = settings.read_text(encoding="utf-8")
+
+        def lint_and_doctor(endings: str) -> tuple[int, str, str]:
+            settings.write_text(original.replace("source_extensions = []", f"source_extensions = {endings}"), encoding="utf-8")
+            lint = sh(root, "make", "lint", check=False)
+            return lint.returncode, lint.stderr, sh(root, "python3", "scripts/doctor.py", check=False).stdout
+
+        for unset in ("[]", '[""]'):
+            code, error, doctor = lint_and_doctor(unset)
+            self.assertNotEqual(code, 0, "only the scaffold's scripts were there to check")
+            self.assertIn("source_extensions = [", error)
+            self.assertIn("WARN  source", doctor)
+        code, error, _ = lint_and_doctor('[".rb"]')
+        self.assertNotEqual(code, 0)
+        self.assertIn("no .rb file of its own", error)
+        (root / "app.rb").write_text("x = 1\n", encoding="utf-8")
+        code, error, doctor = lint_and_doctor('[".rb"]')
+        self.assertEqual(code, 0, error)
+        self.assertIn("PASS  source", doctor)
+
+    def test_a_documentation_project_needs_no_setting(self):
+        root = render(stack="docs")
+        self.assertEqual(sh(root, "make", "verify", check=False).returncode, 0)
+        self.assertIn("PASS  source", sh(root, "python3", "scripts/doctor.py", check=False).stdout)
+
+
 class VerifyTests(unittest.TestCase):
     def test_verify_follows_the_projects_own_checks(self):
         root = render()
+        settings = root / "project.toml"
+        settings.write_text(settings.read_text().replace("source_extensions = []", 'source_extensions = [".sh"]'), encoding="utf-8")
+        (root / "app.sh").write_text("echo hi\n", encoding="utf-8")
         makefile = root / "mk/project.mk"
         original = makefile.read_text(encoding="utf-8")
 
