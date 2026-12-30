@@ -63,7 +63,7 @@ class ChecksSection:
     test_not_applicable: str = ""
     # The file that declares the project's dependencies; commands cannot work without it.
     manifest: str = ""
-    # Endings of the project's source files; lint has checked nothing while there are none.
+    # Endings of the project's source files. Lint fails while this is empty or no such file exists.
     source_extensions: tuple[str, ...] = ()
 
 

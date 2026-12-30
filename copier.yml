@@ -167,7 +167,8 @@ _message_after_copy: |
   {%- elif stack == 'docs' %}
     make verify     checks the links in your documents
   {%- elif stack == 'other' %}
-    make verify     fails until lint and test are set in mk/project.mk
+    make verify     fails until lint and test are set in mk/project.mk, and the
+                    endings of your source files in project.toml
   {%- else %}
     make verify     fails until the project has its {{ {'node': 'package.json', 'go': 'go.mod', 'rust': 'Cargo.toml', 'flutter': 'pubspec.yaml'}[stack] }}, code, and a test
   {%- endif %}
