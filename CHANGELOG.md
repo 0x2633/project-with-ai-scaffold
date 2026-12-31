@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The scaffold is released under the MIT License. The `LICENSE` file is not copied into generated projects.
+
 ## [0.1.4] - 2026-12-30
 
 ### Fixed
