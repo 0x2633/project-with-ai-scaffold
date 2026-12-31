@@ -113,3 +113,7 @@ git push origin main vX.Y.Z               # 標籤要推上去，專案才看得
 - Node 專案沒有宣告 lint 工具時，`npm run` 仍可能用到電腦上全域安裝的版本。Python 專案已排除這種情況。
 - 防護腳本擋的是常見的誤操作，不能當成安全隔離。
 - Semgrep 不掃描 `.ipynb`。
+
+## 授權
+
+腳手架以 [MIT License](LICENSE) 釋出。`LICENSE` 不會複製到產生的專案，專案自己的程式碼要用什麼授權由你決定。
